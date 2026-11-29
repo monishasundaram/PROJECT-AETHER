@@ -103,3 +103,52 @@ export function dollyCamera(camera: Camera, target: Vector3, logFactor: number, 
   const length = clamp(offset.length() * Math.exp(logFactor), min, max)
   camera.position.copy(target).add(offset.setLength(length))
 }
+
+// ---------- model ↔ world (assembly) ----------
+
+export interface ObjectTransform {
+  position: Vec3
+  quaternion: Quat
+  scale: number
+}
+
+export const MIN_PART_WORLD_Y = 0.1
+
+export function clampPartPosition(p: Vec3): Vec3 {
+  return [clamp(p[0], -9, 9), clamp(p[1], -4, 7), clamp(p[2], -9, 9)]
+}
+
+/** A point in a model's local space → world space. */
+export function modelToWorld(t: ObjectTransform, p: Vec3): Vec3 {
+  const v = new Vector3(p[0], p[1], p[2]).multiplyScalar(t.scale)
+  v.applyQuaternion(new Quaternion(t.quaternion[0], t.quaternion[1], t.quaternion[2], t.quaternion[3]))
+  v.add(new Vector3(t.position[0], t.position[1], t.position[2]))
+  return [v.x, v.y, v.z]
+}
+
+/** A world-space point → a model's local space. */
+export function worldToModel(t: ObjectTransform, p: Vec3): Vec3 {
+  const v = new Vector3(p[0] - t.position[0], p[1] - t.position[1], p[2] - t.position[2])
+  v.applyQuaternion(new Quaternion(t.quaternion[0], t.quaternion[1], t.quaternion[2], t.quaternion[3]).invert())
+  v.divideScalar(t.scale)
+  return [v.x, v.y, v.z]
+}
+
+/** A world-space direction → the model's local axes. */
+export function modelAxis(t: ObjectTransform, worldDirection: Vector3): Vec3 {
+  const v = worldDirection
+    .clone()
+    .applyQuaternion(new Quaternion(t.quaternion[0], t.quaternion[1], t.quaternion[2], t.quaternion[3]).invert())
+  return [v.x, v.y, v.z]
+}
+
+/**
+ * Where a carried part should be (in model space) for the cursor at `ndc`.
+ * Keeps the part above the floor and inside the workspace.
+ */
+export function dragPartPosition(camera: Camera, ndc: Ndc, session: GrabSession, obj: ObjectTransform): Vec3 | null {
+  const world = dragPosition(camera, ndc, session)
+  if (!world) return null
+  world[1] = Math.max(world[1], MIN_PART_WORLD_Y)
+  return clampPartPosition(worldToModel(obj, world))
+}

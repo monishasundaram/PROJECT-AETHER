@@ -1,6 +1,8 @@
 import { Workspace } from '@aether/three-engine'
+import { AssemblyPanel } from './components/AssemblyPanel'
 import { CameraPreview } from './components/CameraPreview'
 import { GesturePanel } from './components/GesturePanel'
+import { InspectionPanel } from './components/InspectionPanel'
 import { ObjectPanel } from './components/ObjectPanel'
 import { StatusPanel } from './components/StatusPanel'
 import { useHandTracking } from './hooks/useHandTracking'
@@ -13,7 +15,7 @@ export function App() {
     <div className="app">
       <header>
         <span className="brand">AETHER</span>
-        <span className="sub">Workspace · Phase 3</span>
+        <span className="sub">Assembly · Phase 5</span>
       </header>
       <main>
         <Workspace bus={gestureBus} />
@@ -31,6 +33,8 @@ export function App() {
             onStart={t.start}
             onStop={t.stop}
           />
+          <AssemblyPanel />
+          <InspectionPanel />
           <ObjectPanel />
           <GesturePanel
             gesture={t.gesture}

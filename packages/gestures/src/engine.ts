@@ -42,6 +42,8 @@ export class GestureEngine {
   private pinchLatched = false
   private pinchOpen = false
   private lastTapEnd = Number.NEGATIVE_INFINITY
+  private expandBaseline: number | null = null
+  private lastExpandAt = Number.NEGATIVE_INFINITY
   private prev: Sample | null = null
   private readonly rotateGate = new EngageGate()
   private readonly depthGate = new EngageGate()
@@ -97,6 +99,7 @@ export class GestureEngine {
         : (primaryInfo?.features.anchor ?? null)
 
     this.transition(target, t, cursor, events)
+    this.detectExpand(left, right, t, events)
     const motion = this.computeMotion(primaryInfo, left, right)
 
     const debug: GestureFrame['hands'] = {}
@@ -112,6 +115,37 @@ export class GestureEngine {
     }
 
     return { t, state: this.state, primary, cursor, motion, events, hands: debug }
+  }
+
+    /**
+   * Two open palms moving apart = explode, together = reassemble.
+   * The span is measured against a baseline that resets after each trigger.
+   */
+  private detectExpand(left: HandInfo | undefined, right: HandInfo | undefined, t: number, events: GestureEvent[]) {
+    const bothOpen =
+      !!left && !!right && !left.stale && !right.stale && left.stable === 'open_palm' && right.stable === 'open_palm'
+    if (!bothOpen || !left || !right) {
+      this.expandBaseline = null
+      return
+    }
+
+    const a = left.features.anchor
+    const b = right.features.anchor
+    const span = Math.hypot((a.x - b.x) * this.cfg.aspect, a.y - b.y)
+
+    if (this.expandBaseline === null || this.expandBaseline < 1e-6) {
+      this.expandBaseline = span
+      return
+    }
+    if (t - this.lastExpandAt < this.cfg.expandCooldownMs) return
+
+    const ratio = span / this.expandBaseline
+    const cursor = mid(a, b)
+    if (ratio >= this.cfg.expandRatio) events.push({ type: 'explode', t, cursor })
+    else if (ratio <= this.cfg.contractRatio) events.push({ type: 'reassemble', t, cursor })
+    else return
+    this.expandBaseline = span
+    this.lastExpandAt = t
   }
 
   // ---- internals ----

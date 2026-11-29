@@ -25,6 +25,12 @@ export interface GestureConfig {
   rotateDeadzoneRad: number
   /** Log-scale size change needed before depth starts being reported during a grab. */
   depthDeadzone: number
+    /** Both palms open: span growth ratio that fires `explode`. */
+  expandRatio: number
+  /** Both palms open: span shrink ratio that fires `reassemble`. */
+  contractRatio: number
+  /** Minimum time between explode/reassemble events. */
+  expandCooldownMs: number
 }
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
@@ -41,4 +47,7 @@ export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
   doublePinchMs: 400,
   rotateDeadzoneRad: (8 * Math.PI) / 180,
   depthDeadzone: 0.15,
+    expandRatio: 1.4,
+  contractRatio: 0.7,
+  expandCooldownMs: 600,
 }

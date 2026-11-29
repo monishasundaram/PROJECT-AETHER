@@ -1,14 +1,22 @@
 import { Canvas } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
-import { GestureDriver } from './GestureDriver'
+import { CAMERA_TARGET, GestureDriver } from './GestureDriver'
 import type { GestureBus } from './gestureBus'
 import { HandCursor } from './HandCursor'
 import { KeyboardInput } from './KeyboardInput'
+import { ModelObject } from './ModelObject'
 import { MouseInput } from './MouseInput'
 import { SceneObject } from './SceneObject'
 import { useSceneStore } from './sceneStore'
 
-const TARGET: [number, number, number] = [0, 0.6, 0]
+const TARGET: [number, number, number] = [CAMERA_TARGET.x, CAMERA_TARGET.y, CAMERA_TARGET.z]
+
+function SceneItem({ id }: { id: string }) {
+  const kind = useSceneStore((s) => s.objects[id]?.kind)
+  if (kind === 'model') return <ModelObject id={id} />
+  if (kind) return <SceneObject id={id} />
+  return null
+}
 
 function Contents({ bus }: { bus: GestureBus }) {
   const order = useSceneStore((s) => s.order)
@@ -16,11 +24,11 @@ function Contents({ bus }: { bus: GestureBus }) {
   return (
     <>
       <color attach="background" args={['#07080a']} />
-      <fog attach="fog" args={['#07080a', 14, 32]} />
+      <fog attach="fog" args={['#07080a', 18, 40]} />
 
-      <ambientLight intensity={0.45} />
+      <ambientLight intensity={0.5} />
       <directionalLight position={[5, 8, 5]} intensity={1.4} />
-      <directionalLight position={[-6, 3, -4]} intensity={0.35} color="#22d3ee" />
+      <directionalLight position={[-6, 3, -4]} intensity={0.4} color="#22d3ee" />
 
       <Grid
         args={[40, 40]}
@@ -30,13 +38,13 @@ function Contents({ bus }: { bus: GestureBus }) {
         sectionSize={2.5}
         sectionThickness={1}
         sectionColor="#0e7490"
-        fadeDistance={26}
+        fadeDistance={30}
         fadeStrength={1.5}
         infiniteGrid
       />
 
       {order.map((id) => (
-        <SceneObject key={id} id={id} />
+        <SceneItem key={id} id={id} />
       ))}
 
       <OrbitControls
@@ -46,7 +54,7 @@ function Contents({ bus }: { bus: GestureBus }) {
         enableDamping
         dampingFactor={0.12}
         minDistance={2.5}
-        maxDistance={18}
+        maxDistance={20}
         maxPolarAngle={Math.PI * 0.49}
       />
       <GestureDriver bus={bus} />
@@ -59,7 +67,7 @@ export function Workspace({ bus }: { bus: GestureBus }) {
   return (
     <div className="workspace">
       <Canvas
-        camera={{ position: [0, 3, 8], fov: 50, near: 0.1, far: 100 }}
+        camera={{ position: [0, 3.5, 9.5], fov: 50, near: 0.1, far: 100 }}
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >

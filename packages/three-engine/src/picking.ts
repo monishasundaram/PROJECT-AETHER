@@ -17,3 +17,28 @@ export function pickObject(camera: Camera, root: Object3D, ndc: Ndc): string | n
   }
   return null
 }
+
+export interface PartPick {
+  objectId: string
+  partId: string
+}
+
+/** Returns the model instance and leaf part under the NDC point, or null. */
+export function pickPart(camera: Camera, root: Object3D, ndc: Ndc): PartPick | null {
+  raycaster.setFromCamera(v.set(ndc.x, ndc.y), camera)
+  for (const hit of raycaster.intersectObjects(root.children, true)) {
+    let partId: string | null = null
+    let objectId: string | null = null
+    let o: Object3D | null = hit.object
+    while (o) {
+      if (partId === null && typeof o.userData.partId === 'string') partId = o.userData.partId
+      if (typeof o.userData.objectId === 'string') {
+        objectId = o.userData.objectId
+        break
+      }
+      o = o.parent
+    }
+    if (partId && objectId) return { objectId, partId }
+  }
+  return null
+}

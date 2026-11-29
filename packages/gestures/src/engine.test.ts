@@ -184,3 +184,45 @@ describe('two-hand interaction', () => {
     expect(d.last.state).toBe('workspace')
   })
 })
+
+describe('expand / contract (explode gesture)', () => {
+  const both = (lx: number, rx: number): TrackedHand[] => [hand('Left', 'open', lx), hand('Right', 'open', rx)]
+
+  it('spreading two open hands fires explode once', () => {
+    const d = new Driver()
+    d.hold(8, both(0.35, 0.65))
+    d.hold(12, (i) => both(0.35 - 0.02 * (i + 1), 0.65 + 0.02 * (i + 1)))
+    expect(d.events.filter((e) => e === 'explode')).toHaveLength(1)
+    expect(d.events).not.toContain('reassemble')
+  })
+
+  it('bringing two open hands together fires reassemble', () => {
+    const d = new Driver()
+    d.hold(8, both(0.15, 0.85))
+    d.hold(10, (i) => both(0.15 + 0.025 * (i + 1), 0.85 - 0.025 * (i + 1)))
+    expect(d.events.filter((e) => e === 'reassemble')).toHaveLength(1)
+    expect(d.events).not.toContain('explode')
+  })
+
+  it('does not fire for small drifts in hand separation', () => {
+    const d = new Driver()
+    d.hold(8, both(0.35, 0.65))
+    d.hold(20, (i) => both(0.35 - 0.001 * i, 0.65 + 0.001 * i))
+    expect(d.events).not.toContain('explode')
+    expect(d.events).not.toContain('reassemble')
+  })
+
+  it('does not fire for a single hand', () => {
+    const d = new Driver()
+    d.hold(30, (i) => R('open', 0.3 + 0.01 * i))
+    expect(d.events).not.toContain('explode')
+  })
+
+  it('does not fire while the hands are pinching (that is zoom)', () => {
+    const d = new Driver()
+    d.hold(6, both(0.35, 0.65))
+    d.hold(6, [hand('Left', 'pinch', 0.35), hand('Right', 'pinch', 0.65)])
+    d.hold(12, (i) => [hand('Left', 'pinch', 0.35 - 0.02 * (i + 1)), hand('Right', 'pinch', 0.65 + 0.02 * (i + 1))])
+    expect(d.events).not.toContain('explode')
+  })
+})

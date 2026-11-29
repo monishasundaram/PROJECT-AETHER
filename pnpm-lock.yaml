@@ -29,6 +29,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@aether/engineering':
+        specifier: workspace:*
+        version: link:../../packages/engineering
       '@aether/gestures':
         specifier: workspace:*
         version: link:../../packages/gestures
@@ -73,6 +76,9 @@ importers:
 
   packages/three-engine:
     dependencies:
+      '@aether/engineering':
+        specifier: workspace:*
+        version: link:../engineering
       '@aether/gestures':
         specifier: workspace:*
         version: link:../gestures

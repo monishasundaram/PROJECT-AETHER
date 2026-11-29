@@ -21,6 +21,8 @@ export type GestureEventType =
   | 'fist_end'
   | 'two_hand_start'
   | 'two_hand_end'
+  | 'explode'
+  | 'reassemble'
 
 export interface GestureEvent {
   type: GestureEventType
