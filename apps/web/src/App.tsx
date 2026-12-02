@@ -17,12 +17,14 @@ import { useMonitorSampler } from './hooks/useMonitorSampler'
 import { useSystemChecks } from './hooks/useSystemChecks'
 import { gestureBus } from './lib/gestureBus'
 import { monitorStore, settingsStore, useSettings } from './lib/stores'
+import { SavedPanel } from './components/SavedPanel'
 
-type Tab = 'workspace' | 'inspect' | 'assembly' | 'settings' | 'monitor'
+type Tab = 'workspace' | 'inspect' | 'assembly' | 'saved' | 'settings' | 'monitor'
 const TABS: ReadonlyArray<readonly [Tab, string]> = [
   ['workspace', 'Workspace'],
   ['inspect', 'Inspection'],
   ['assembly', 'Assembly'],
+  ['saved', 'Saved'],
   ['settings', 'Settings'],
   ['monitor', 'Monitor'],
 ]
@@ -135,6 +137,7 @@ export function App() {
             )}
             {tab === 'inspect' && <InspectionPanel />}
             {tab === 'assembly' && <AssemblyPanel />}
+            {tab === 'saved' && <SavedPanel />}
             {tab === 'settings' && (
               <SettingsPanel
                 devices={t.devices}

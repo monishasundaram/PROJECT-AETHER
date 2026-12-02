@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 interface ToggleProps {
   label: string
   checked: boolean
@@ -55,5 +57,42 @@ export function Select<T extends string>({ label, value, options, onChange }: Se
         ))}
       </select>
     </label>
+  )
+}
+
+interface ConfirmButtonProps {
+  label: string
+  confirmLabel?: string
+  /** When false the first click acts immediately. */
+  needsConfirm?: boolean
+  disabled?: boolean
+  onConfirm: () => void
+}
+
+/** A button that needs a second click within 3 seconds, so destructive actions are never one click. */
+export function ConfirmButton({ label, confirmLabel = 'Confirm?', needsConfirm = true, disabled, onConfirm }: ConfirmButtonProps) {
+  const [armed, setArmed] = useState(false)
+
+  useEffect(() => {
+    if (!armed) return
+    const id = setTimeout(() => setArmed(false), 3000)
+    return () => clearTimeout(id)
+  }, [armed])
+
+  return (
+    <button
+      disabled={disabled}
+      className={armed ? 'danger' : ''}
+      onClick={() => {
+        if (!needsConfirm || armed) {
+          setArmed(false)
+          onConfirm()
+        } else {
+          setArmed(true)
+        }
+      }}
+    >
+      {armed ? confirmLabel : label}
+    </button>
   )
 }

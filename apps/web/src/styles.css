@@ -235,3 +235,22 @@ button.link { width: auto; border: 0; background: transparent; padding: 0; font-
 
 .crash { padding: 16px; border: 1px solid var(--bad); background: rgba(248, 113, 113, 0.05); }
 .crash p { font-size: 12px; line-height: 1.5; margin: 8px 0; }
+
+input[type='text'] {
+  width: 100%; padding: 8px 10px; font: inherit; font-size: 13px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 2px;
+}
+input[type='text']:focus { outline: none; border-color: var(--cyan); }
+.saveform { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.saveform button { width: auto; }
+
+.wlist { display: grid; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); background: var(--bg); }
+.wrow {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; font-size: 13px; border-bottom: 1px solid var(--border);
+}
+.wrow:last-child { border-bottom: 0; }
+.wrow.on { background: rgba(34, 211, 238, 0.08); }
+.wbtns { display: flex; gap: 6px; flex-shrink: 0; }
+.wbtns button { width: auto; padding: 4px 10px; font-size: 12px; }
+button.danger { border-color: var(--bad); color: var(--bad); }

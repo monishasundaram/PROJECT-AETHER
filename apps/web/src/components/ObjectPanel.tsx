@@ -1,5 +1,5 @@
 import { MODELS } from '@aether/engineering'
-import { KEYBOARD_HELP, useSceneStore} from '@aether/three-engine'
+import { KEYBOARD_HELP, MAX_SCENE_OBJECTS, useSceneStore } from '@aether/three-engine'
 
 function ObjectRow({ id }: { id: string }) {
   const name = useSceneStore((s) => s.objects[id]?.name)
@@ -15,6 +15,7 @@ function ObjectRow({ id }: { id: string }) {
 
 export function ObjectPanel() {
   const order = useSceneStore((s) => s.order)
+  const full = order.length >= MAX_SCENE_OBJECTS
   const selectedId = useSceneStore((s) => s.selectedId)
   const resetObject = useSceneStore((s) => s.resetObject)
   const resetAll = useSceneStore((s) => s.resetAll)
@@ -30,7 +31,8 @@ export function ObjectPanel() {
           <button
             key={m.id}
             className="lib"
-            title={m.description}
+            title={full ? `The scene is full (${MAX_SCENE_OBJECTS} objects).` : m.description}
+            disabled={full}
             onClick={() => {
               const id = addModel(m.id)
               if (id) select(id)
