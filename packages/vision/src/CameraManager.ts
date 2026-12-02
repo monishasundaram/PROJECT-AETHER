@@ -32,6 +32,13 @@ function mapError(err: unknown): CameraError {
   }
 }
 
+export interface CameraInfo {
+  label: string
+  width: number
+  height: number
+  frameRate: number | null
+}
+
 export class CameraManager {
   private stream: MediaStream | null = null
   private video: HTMLVideoElement | null = null
@@ -40,6 +47,14 @@ export class CameraManager {
     return this.stream !== null
   }
 
+    /** What the browser actually gave us (it may differ from what was requested). */
+  info(): CameraInfo | null {
+    const track = this.stream?.getVideoTracks()[0]
+    if (!track) return null
+    const s = track.getSettings()
+    return { label: track.label || 'Camera', width: s.width ?? 0, height: s.height ?? 0, frameRate: s.frameRate ?? null }
+  }
+  
   /** Device labels are only populated after camera permission has been granted. */
   async listDevices(): Promise<MediaDeviceInfo[]> {
     const devices = await navigator.mediaDevices.enumerateDevices()

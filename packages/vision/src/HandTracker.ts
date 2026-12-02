@@ -1,6 +1,7 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
 import { createLogger, type HandFrame, type Handedness, type TrackedHand } from '@aether/shared'
 import { LandmarkSmoother } from './LandmarkSmoother'
+import type { OneEuroConfig } from './OneEuroFilter'
 
 const log = createLogger('vision')
 
@@ -94,6 +95,11 @@ export class HandTracker {
     }
 
     return { timestamp: ts, hands, inferenceMs }
+  }
+
+    /** Changes landmark smoothing. Filters restart, so avoid calling this repeatedly during tracking. */
+  setSmoothing(config: OneEuroConfig) {
+    this.smoother.setConfig(config)
   }
 
   reset() {

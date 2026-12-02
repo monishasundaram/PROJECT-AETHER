@@ -65,3 +65,12 @@ export class OneEuroFilter {
     this.lastTime = null
   }
 }
+
+export type SmoothingPreset = 'smooth' | 'balanced' | 'responsive'
+
+/** Selectable tracking-smoothness presets (normalized-landmark units). */
+export const SMOOTHING_PRESETS: Record<SmoothingPreset, OneEuroConfig> = {
+  smooth: { minCutoff: 0.8, beta: 8, dCutoff: 1 },
+  balanced: DEFAULT_ONE_EURO,
+  responsive: { minCutoff: 3, beta: 40, dCutoff: 1 },
+}
