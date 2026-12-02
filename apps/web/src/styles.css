@@ -177,3 +177,61 @@ button.node.on { background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
 .plist { display: grid; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); background: var(--bg); }
 .ok-mark { color: var(--ok); }
 .ready-mark { color: var(--warn);}
+
+/* ---- layout ---- */
+header { flex-wrap: wrap; align-items: center; }
+.tabs { display: flex; gap: 6px; margin-left: 16px; }
+button.tab { width: auto; padding: 5px 14px; border-color: transparent; background: transparent; color: var(--muted); }
+button.tab.on { border-color: var(--cyan); color: var(--cyan); }
+.chips { display: flex; gap: 14px; margin-left: auto; font-size: 12px; font-family: Consolas, monospace; }
+.chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.stage { position: relative; min-width: 0; }
+.dock { max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px; }
+.dock .panel + .panel, .dock .feedback + .panel { margin-top: 16px; }
+
+.float { position: absolute; left: 12px; bottom: 12px; width: 220px; z-index: 5; border: 1px solid var(--border); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
+.float .preview { max-height: none; border: 0; }
+.float-hidden { opacity: 0; pointer-events: none; } /* stays rendered so tracking keeps getting frames */
+
+.hint {
+  position: absolute; top: 10px; left: 12px; right: 12px; z-index: 4; pointer-events: none;
+  font-size: 11px; letter-spacing: 0.04em; color: var(--muted);
+  background: rgba(10, 11, 13, 0.7); padding: 6px 10px; border: 1px solid var(--border);
+}
+
+/* ---- intro ---- */
+.intro { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.intro-card { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--border); padding: 32px; }
+.intro-brand { font-size: 28px; font-weight: 600; letter-spacing: 0.45em; color: var(--cyan); }
+.intro-sub { margin: 6px 0 24px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.intro-toggle { margin-top: 16px; }
+button.primary { border-color: var(--cyan); color: var(--cyan); }
+
+.checks { display: grid; gap: 2px; margin-bottom: 12px; }
+.check { display: flex; gap: 12px; padding: 7px 0; font-size: 13px; animation: rowIn 0.25s ease-out; }
+.check .mark { width: 18px; text-align: center; font-family: Consolas, monospace; }
+.check.pass .mark { color: var(--ok); }
+.check.warn .mark { color: var(--warn); }
+.check.fail .mark { color: var(--bad); }
+.check.info .mark { color: var(--muted); }
+.check .muted { font-size: 12px; line-height: 1.4; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---- controls ---- */
+.toggle { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.toggle input { accent-color: var(--cyan); }
+.toggle em { font-style: normal; font-size: 11px; margin-left: auto; }
+.head { display: flex; align-items: baseline; justify-content: space-between; }
+button.link { width: auto; border: 0; background: transparent; padding: 0; font-size: 11px; color: var(--muted); }
+
+/* ---- monitor ---- */
+.spark { color: var(--cyan); margin-bottom: 8px; }
+.spark svg { display: block; width: 100%; height: 28px; background: var(--bg); border: 1px solid var(--border); }
+.log { max-height: 180px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); padding: 6px 8px; line-height: 1.5; word-break: break-word; }
+.log-warn { color: var(--warn); }
+.log-error { color: var(--bad); }
+.log-debug { color: var(--muted); }
+
+.crash { padding: 16px; border: 1px solid var(--bad); background: rgba(248, 113, 113, 0.05); }
+.crash p { font-size: 12px; line-height: 1.5; margin: 8px 0; }

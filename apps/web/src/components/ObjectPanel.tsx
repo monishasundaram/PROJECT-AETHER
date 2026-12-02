@@ -1,5 +1,5 @@
 import { MODELS } from '@aether/engineering'
-import { KEYBOARD_HELP, useSceneStore, type HandMode } from '@aether/three-engine'
+import { KEYBOARD_HELP, useSceneStore} from '@aether/three-engine'
 
 function ObjectRow({ id }: { id: string }) {
   const name = useSceneStore((s) => s.objects[id]?.name)
@@ -16,8 +16,6 @@ function ObjectRow({ id }: { id: string }) {
 export function ObjectPanel() {
   const order = useSceneStore((s) => s.order)
   const selectedId = useSceneStore((s) => s.selectedId)
-  const handMode = useSceneStore((s) => s.handMode)
-  const setHandMode = useSceneStore((s) => s.setHandMode)
   const resetObject = useSceneStore((s) => s.resetObject)
   const resetAll = useSceneStore((s) => s.resetAll)
   const addModel = useSceneStore((s) => s.addModel)
@@ -63,12 +61,6 @@ export function ObjectPanel() {
       <div className="actions">
         <button onClick={resetAll}>Reset all</button>
       </div>
-
-      <h2>Open-palm mode</h2>
-      <select value={handMode} onChange={(e) => setHandMode(e.target.value as HandMode)}>
-        <option value="select">Select &amp; grab</option>
-        <option value="orbit">Orbit camera</option>
-      </select>
 
       <h2>Keyboard / mouse</h2>
       <div className="help mono">
