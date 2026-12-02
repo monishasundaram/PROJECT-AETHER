@@ -33,6 +33,8 @@ import type {
   Vec3,
 } from './types'
 
+import { MAX_SCENE_OBJECTS, type SceneSnapshot } from './snapshot'
+
 const IDENTITY: Quat = [0, 0, 0, 1]
 const INITIAL_MODEL = 'single-cylinder-engine'
 let seq = 0
@@ -88,6 +90,7 @@ interface SceneState extends ReturnType<typeof initialState> {
   resetObject: (id: string) => void
   resetAll: () => void
   resetScene: () => void
+  loadScene: (snapshot: SceneSnapshot) => void
   setHandMode: (mode: HandMode) => void
   addModel: (modelId: string) => string | null
   removeObject: (id: string) => void
@@ -225,9 +228,54 @@ export const useSceneStore = create<SceneState>()((set, get) => ({
     })),
 
   resetScene: () => set(initialState()),
+    /** Replaces the whole scene. Loaded objects get new ids, and "home" is the loaded transform. */
+  loadScene: (snapshot) =>
+    set(() => {
+      seq = 0
+      const objects: Record<string, SceneObjectData> = {}
+      const views: Record<string, ModelView> = {}
+      const order: string[] = []
+      for (const item of snapshot.objects.slice(0, MAX_SCENE_OBJECTS)) {
+        const model = getModel(item.modelId)
+        if (!model) continue
+        seq += 1
+        const id = `${item.modelId}#${seq}`
+        const position: Vec3 = [...item.position]
+        const quaternion: Quat = [...item.quaternion]
+        objects[id] = {
+          id,
+          name: model.name,
+          kind: 'model',
+          modelId: item.modelId,
+          color: '#94a3b8',
+          position,
+          quaternion,
+          scale: item.scale,
+          home: { position: [...position], quaternion: [...quaternion], scale: item.scale },
+        }
+        views[id] = { exploded: item.exploded, config: { ...item.explode } }
+        order.push(id)
+      }
+      return {
+        objects,
+        views,
+        order,
+        selectedId: null,
+        hoveredId: null,
+        grabbedId: null,
+        selectedPart: null,
+        hoveredPart: null,
+        inspectingId: null,
+        assemblies: {},
+        assemblingId: null,
+        grabbedPart: null,
+        feedback: null,
+      }
+    }),
   setHandMode: (mode) => set({ handMode: mode }),
 
   addModel: (modelId) => {
+    if (get().order.length >= MAX_SCENE_OBJECTS) return null
     const obj = createModelObject(modelId, Object.values(get().objects).map((o) => o.position))
     if (!obj) return null
     set((s) => ({
