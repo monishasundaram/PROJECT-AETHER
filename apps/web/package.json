@@ -10,18 +10,20 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aether/shared": "workspace:*",
-    "@aether/vision": "workspace:*",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "@aether/gestures": "workspace:*",
-    "@aether/three-engine": "workspace:*",
-    "@aether/engineering": "workspace:*"
-  },
-  "devDependencies": {
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
-    "vite": "^5.4.10"
-  }
+  "@aether/shared": "workspace:*",
+  "@aether/vision": "workspace:*",
+  "react": "^18.3.1",
+  "react-dom": "^18.3.1",
+  "@aether/gestures": "workspace:*",
+  "@aether/three-engine": "workspace:*",
+  "@aether/engineering": "workspace:*",
+  "@aether/core": "workspace:*",
+  "zustand": "^4.5.5"
+},
+"devDependencies": {
+  "@types/react": "^18.3.12",
+  "@types/react-dom": "^18.3.1",
+  "@vitejs/plugin-react": "^4.3.3",
+  "vite": "^5.4.10"
+}
 }

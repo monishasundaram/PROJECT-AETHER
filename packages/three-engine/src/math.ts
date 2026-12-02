@@ -19,14 +19,22 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 export const clampScale = (s: number) => clamp(s, MIN_SCALE, MAX_SCALE)
 export const clampPosition = (p: Vec3): Vec3 => [clamp(p[0], -8, 8), clamp(p[1], -1, 6), clamp(p[2], -8, 8)]
 
+let cursorMargin = CURSOR_MARGIN
+export const getCursorMargin = () => cursorMargin
+/** How much of each camera-frame edge is "dead" so the screen edges are reachable. */
+export function setCursorMargin(margin: number) {
+  cursorMargin = clamp(margin, 0, 0.25)
+}
+
 /**
  * Maps a cursor (0..1 of the camera frame, mirrored) to 0..1 of the canvas.
  * The margin means the screen edges are reachable without your hand leaving the camera view.
  */
-export function mapCursor(c: Vec2, margin = CURSOR_MARGIN): Vec2 {
+export function mapCursor(c: Vec2, margin = cursorMargin): Vec2 {
   const span = 1 - 2 * margin
   return { x: clamp((c.x - margin) / span, 0, 1), y: clamp((c.y - margin) / span, 0, 1) }
-}
+} 
+
 
 /** 0..1 canvas coordinates (y down) → normalized device coordinates (y up). */
 export const toNdc = (p: Vec2): Ndc => ({ x: p.x * 2 - 1, y: -(p.y * 2 - 1) })

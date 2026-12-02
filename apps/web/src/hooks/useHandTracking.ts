@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createLogger,
   type CameraStatus,
@@ -6,8 +6,10 @@ import {
   type TrackerStatus,
   type TrackingStats,
 } from '@aether/shared'
-import { CameraError, CameraManager, HandTracker } from '@aether/vision'
+import { EMPTY_TRACKING, type Settings } from '@aether/core'
+import { CameraError, CameraManager, HandTracker, SMOOTHING_PRESETS } from '@aether/vision'
 import {
+  DEFAULT_GESTURE_CONFIG,
   FrameRecorder,
   GestureEngine,
   PinchCalibrator,
@@ -19,6 +21,8 @@ import {
 import { downloadJson } from '../lib/download'
 import { drawHands } from '../lib/drawHands'
 import { gestureBus } from '../lib/gestureBus'
+import { gestureConfigFrom } from '../lib/gestureConfig'
+import { monitorStore, settingsStore, useSettings } from '../lib/stores'
 
 const log = createLogger('tracking')
 const UI_UPDATE_MS = 200
@@ -43,7 +47,11 @@ export function useHandTracking() {
   const loopRef = useRef<{ stop: () => void } | null>(null)
   const startId = useRef(0)
 
-  const [engine] = useState(() => new GestureEngine())
+  const gestureSettings = useSettings((s) => s.settings.gesture)
+  const handEnabled = useSettings((s) => s.settings.input.hand)
+  const deviceId = useSettings((s) => s.settings.camera.deviceId) ?? undefined
+
+  const [engine] = useState(() => new GestureEngine(gestureConfigFrom(settingsStore.getState().settings.gesture)))
   const [recorder] = useState(() => new FrameRecorder())
   const [calibrator] = useState(() => new PinchCalibrator())
   const calibPhase = useRef<'open' | 'pinched' | null>(null)
@@ -52,17 +60,31 @@ export function useHandTracking() {
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
   const [trackerStatus, setTrackerStatus] = useState<TrackerStatus>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
-  const [deviceId, setDeviceId] = useState<string | undefined>()
   const [stats, setStats] = useState<TrackingStats>({ fps: 0, inferenceMs: 0, delegate: null })
   const [hands, setHands] = useState<TrackedHand[]>([])
 
   const [gesture, setGesture] = useState<GestureFrame | null>(null)
   const [events, setEvents] = useState<GestureEvent[]>([])
   const [totals, setTotals] = useState<GestureTotals>(ZERO_TOTALS)
-  const [config, setConfigState] = useState<GestureConfig>(engine.config)
   const [calibration, setCalibration] = useState<string | null>(null)
   const [recording, setRecording] = useState(false)
+
+  // Settings → engine / tracker. Engine config changes don't reset anything; smoothing restarts the filters.
+  useEffect(() => {
+    engine.setConfig(gestureConfigFrom(gestureSettings))
+  }, [engine, gestureSettings])
+
+  const smoothing = gestureSettings.smoothing
+  useEffect(() => {
+    trackerRef.current?.setSmoothing(SMOOTHING_PRESETS[smoothing])
+  }, [smoothing])
+
+  const config = useMemo<GestureConfig>(
+    () => ({ ...DEFAULT_GESTURE_CONFIG, ...gestureConfigFrom(gestureSettings) }),
+    [gestureSettings],
+  )
 
   const runLoop = (video: HTMLVideoElement, tracker: HandTracker) => {
     let active = true
@@ -85,7 +107,7 @@ export function useHandTracking() {
         try {
           const frame = tracker.detect(video, now)
           const g = engine.update(frame.hands, frame.timestamp)
-                    gestureBus.publish(g)
+          gestureBus.publish(g)
 
           if (recorder.isRecording) recorder.push(frame)
 
@@ -108,7 +130,11 @@ export function useHandTracking() {
           if (canvas && ctx) {
             if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth
             if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight
-            drawHands(ctx, frame.hands, canvas.width, canvas.height, { cursor: g.cursor, state: g.state })
+            if (settingsStore.getState().settings.ui.showSkeleton) {
+              drawHands(ctx, frame.hands, canvas.width, canvas.height, { cursor: g.cursor, state: g.state })
+            } else {
+              ctx.clearRect(0, 0, canvas.width, canvas.height)
+            }
           }
 
           frames++
@@ -121,6 +147,9 @@ export function useHandTracking() {
             lastUi = now
             setHands(frame.hands)
             setStats({ fps, inferenceMs: frame.inferenceMs, delegate: tracker.delegate })
+            monitorStore
+              .getState()
+              .setTracking({ fps, inferenceMs: frame.inferenceMs, delegate: tracker.delegate, hands: frame.hands.length })
             setGesture(g)
             setTotals({ ...runningTotals })
             if (pendingEvents.current.length) {
@@ -175,6 +204,8 @@ export function useHandTracking() {
     setGesture(null)
     setTotals(ZERO_TOTALS)
     setStats((s) => ({ ...s, fps: 0, inferenceMs: 0 }))
+    monitorStore.getState().setTracking(EMPTY_TRACKING)
+    monitorStore.getState().setCamera(null)
   }, [engine])
 
   const start = useCallback(
@@ -182,32 +213,67 @@ export function useHandTracking() {
       const video = videoRef.current
       if (!video) return
 
+      if (!settingsStore.getState().settings.input.hand) {
+        setError('Hand input is turned off. Enable it in Settings → Input.')
+        return
+      }
+
       const id = ++startId.current
       loopRef.current?.stop()
       loopRef.current = null
       setError(null)
+      setNotice(null)
       setCameraStatus('requesting')
 
       const camera = (cameraRef.current ??= new CameraManager())
+      const wanted = requestedDeviceId ?? settingsStore.getState().settings.camera.deviceId ?? undefined
 
-      try {
-        await camera.start(video, requestedDeviceId ?? deviceId)
-      } catch (err) {
-        if (id !== startId.current) return
+      const failCamera = (err: unknown) => {
         log.error('Camera start failed', err)
         setCameraStatus(err instanceof CameraError ? err.status : 'error')
         setError(err instanceof Error ? err.message : String(err))
-        return
+      }
+
+      try {
+        await camera.start(video, wanted)
+      } catch (err) {
+        if (id !== startId.current) return
+        if (err instanceof CameraError && err.status === 'not-found' && wanted) {
+          // The saved camera is gone (unplugged or its id changed): fall back to the default one.
+          log.warn('Saved camera not available; using the default camera')
+          settingsStore.getState().update({ camera: { deviceId: null } })
+          setNotice('The saved camera is not available, so the default camera is being used.')
+          try {
+            await camera.start(video, undefined)
+          } catch (err2) {
+            if (id === startId.current) failCamera(err2)
+            return
+          }
+        } else {
+          failCamera(err)
+          return
+        }
       }
       if (id !== startId.current) return
 
       setCameraStatus('active')
+      monitorStore.getState().setCamera(camera.info())
       camera.listDevices().then(setDevices).catch((e) => log.warn('listDevices failed', e))
+
+      const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0]
+      track?.addEventListener('ended', () => {
+        if (id !== startId.current) return
+        log.warn('Camera track ended (device disconnected?)')
+        stop()
+        setError('The camera was disconnected. Reconnect it and press Start camera.')
+        setCameraStatus('error')
+      })
 
       try {
         if (!trackerRef.current) {
           setTrackerStatus('loading-model')
           const tracker = new HandTracker()
+          tracker.setSmoothing(SMOOTHING_PRESETS[settingsStore.getState().settings.gesture.smoothing])
           await tracker.init()
           if (id !== startId.current) {
             tracker.dispose()
@@ -221,30 +287,40 @@ export function useHandTracking() {
         if (id !== startId.current) return
         log.error('Tracker init failed', err)
         camera.stop()
+        monitorStore.getState().setCamera(null)
         setCameraStatus('idle')
         setTrackerStatus('error')
         setError(`Hand tracking failed to start: ${err instanceof Error ? err.message : String(err)}`)
       }
     },
-    // runLoop only uses stable refs, setters and the engine/recorder/calibrator singletons.
-    [deviceId],
+    // runLoop only uses stable refs, setters and module-level stores.
+    [stop],
   )
+
+  const startDefault = useCallback(() => start(), [start])
 
   const selectDevice = useCallback(
     (id: string) => {
-      setDeviceId(id)
-      if (cameraStatus === 'active') void start(id)
+      settingsStore.getState().update({ camera: { deviceId: id || null } })
+      if (cameraStatus === 'active') void start(id || undefined)
     },
     [cameraStatus, start],
   )
 
-  const updateConfig = useCallback(
-    (patch: Partial<GestureConfig>) => {
-      engine.setConfig(patch)
-      setConfigState(engine.config)
-    },
-    [engine],
-  )
+  // Turning hand input off in Settings releases the camera.
+  useEffect(() => {
+    if (!handEnabled) stop()
+  }, [handEnabled, stop])
+
+  const updateConfig = useCallback((patch: Partial<GestureConfig>) => {
+    const g: Partial<Settings['gesture']> = {}
+    if (patch.sensitivity !== undefined) g.sensitivity = patch.sensitivity
+    if (patch.dominantHand !== undefined) g.dominantHand = patch.dominantHand
+    if (patch.pinchEnter !== undefined) g.pinchEnter = patch.pinchEnter
+    if (patch.pinchExit !== undefined) g.pinchExit = patch.pinchExit
+    if (patch.grabHoldMs !== undefined) g.grabHoldMs = patch.grabHoldMs
+    settingsStore.getState().update({ gesture: g })
+  }, [])
 
   const calibratePinch = useCallback(async () => {
     if (cameraStatus !== 'active' || trackerStatus !== 'tracking') {
@@ -269,9 +345,10 @@ export function useHandTracking() {
       setCalibration('Calibration failed: hand not tracked, or open and pinched looked too similar. Try again.')
       return
     }
-    updateConfig(result)
-    setCalibration(`Calibrated: enter ${result.pinchEnter}, exit ${result.pinchExit}`)
-  }, [cameraStatus, trackerStatus, calibrator, updateConfig])
+    settingsStore.getState().update({ gesture: { pinchEnter: result.pinchEnter, pinchExit: result.pinchExit } })
+    const saved = settingsStore.getState().settings.gesture
+    setCalibration(`Calibrated and saved: enter ${saved.pinchEnter}, exit ${saved.pinchExit}`)
+  }, [cameraStatus, trackerStatus, calibrator])
 
   const toggleRecording = useCallback(() => {
     if (recorder.isRecording) {
@@ -304,11 +381,12 @@ export function useHandTracking() {
     cameraStatus,
     trackerStatus,
     error,
+    notice,
     devices,
     deviceId,
     stats,
     hands,
-    start: () => start(),
+    start: startDefault,
     stop,
     selectDevice,
     gesture,
