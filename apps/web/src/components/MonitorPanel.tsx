@@ -3,6 +3,7 @@ import { assessPerformance, buildDiagnosticsReport, formatUptime, type CheckResu
 import { logBuffer } from '@aether/shared'
 import { downloadText } from '../lib/download'
 import { APP_VERSION, monitorStore, session, useLogs, useMonitor, useSettings } from '../lib/stores'
+import { desktop } from '../lib/desktop'
 
 const MARK: Record<CheckStatus, string> = { pass: '✓', warn: '!', fail: '✕', info: 'i' }
 
@@ -55,7 +56,6 @@ export function MonitorPanel({ checks, cameraActive }: Props) {
     () => assessPerformance({ render, tracking, cameraActive, quality: settings.graphics.quality, memory }),
     [render, tracking, cameraActive, settings.graphics.quality, memory],
   )
-
   const buildReport = () =>
     buildDiagnosticsReport({
       appVersion: APP_VERSION,
@@ -94,6 +94,7 @@ export function MonitorPanel({ checks, cameraActive }: Props) {
     <aside className="panel">
       <h2>System monitor</h2>
       <Stat label="Session" value={`up ${formatUptime(Date.now() - session.startedAt)} · launch #${session.launchCount}`} />
+      <Stat label="Runtime" value={desktop ? `Desktop ${desktop.appVersion} · Electron ${desktop.versions.electron}` : 'Browser'} />
 
       {advice.map((a) => (
         <div key={a.text} className={`feedback ${a.tone === 'error' ? 'error' : 'warn'}`}>

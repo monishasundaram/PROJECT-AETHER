@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { CameraAccess } from '@aether/shared'
+import { desktop } from '../lib/desktop'
 import type { CheckStatus } from '@aether/core'
 import type { useSystemChecks } from '../hooks/useSystemChecks'
 import { describeCameraRequestError } from '../lib/cameraErrors'
@@ -16,6 +18,20 @@ export function IntroScreen({ checks, onEnter }: Props) {
   const [requesting, setRequesting] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
   const { results, running, summary } = checks
+
+    const [osCamera, setOsCamera] = useState<CameraAccess | null>(null)
+  useEffect(() => {
+    if (!desktop || checks.running) return
+    let current = true
+    desktop
+      .getCameraAccess()
+      .then((a) => current && setOsCamera(a))
+      .catch(() => current && setOsCamera('unknown'))
+    return () => {
+      current = false
+    }
+  }, [checks.running])
+  const osBlocked = osCamera === 'denied' || osCamera === 'restricted'
 
   const status = (id: string) => results.find((r) => r.id === id)?.status
   const canAskForCamera = !running && status('camera-api') === 'pass' && status('camera-permission') !== 'pass'
@@ -60,6 +76,18 @@ export function IntroScreen({ checks, onEnter }: Props) {
         {!running && summary.canEnter && summary.hasWarnings && (
           <div className="feedback warn">Some features are limited. You can still enter: mouse and keyboard controls always work.</div>
         )}
+
+        {desktop && osBlocked && (
+          <div className="feedback warn">
+            {desktop.platform === 'win32'
+              ? 'Windows is blocking camera access for desktop apps. In Settings → Privacy & security → Camera, turn on “Let desktop apps access your camera”.'
+              : 'Your system settings are blocking camera access for this app.'}
+            <div className="actions">
+                            <button onClick={() => void desktop?.openCameraSettings()}>Open camera settings</button>
+            </div>
+          </div>
+        )}
+        
         {requestError && <div className="feedback error">{requestError}</div>}
 
         <div className="actions">

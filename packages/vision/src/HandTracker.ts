@@ -5,11 +5,29 @@ import type { OneEuroConfig } from './OneEuroFilter'
 
 const log = createLogger('vision')
 
-// Wasm version must match the pinned @mediapipe/tasks-vision version.
-// Phase 8 (Electron): download these and serve them locally for offline use.
-const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm'
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+export interface VisionSource {
+  label: string
+  /** Folder containing the MediaPipe wasm runtime files. */
+  wasmUrl: string
+  modelUrl: string
+}
+
+/** Copied from node_modules and downloaded by scripts/fetch-vision-assets.mjs, so it works offline. */
+export const BUNDLED_SOURCE: VisionSource = {
+  label: 'bundled',
+  wasmUrl: '/mediapipe/wasm',
+  modelUrl: '/mediapipe/hand_landmarker.task',
+}
+
+// Fallback only. This wasm version must match the pinned @mediapipe/tasks-vision version.
+export const CDN_SOURCE: VisionSource = {
+  label: 'cdn',
+  wasmUrl: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm',
+  modelUrl:
+    'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+}
+
+export const DEFAULT_SOURCES: readonly VisionSource[] = [BUNDLED_SOURCE, CDN_SOURCE]
 
 /** How long to keep showing a hand's last pose after tracking drops. */
 const GRACE_MS = 250
@@ -27,11 +45,33 @@ export class HandTracker {
   private lastTimestamp = -1
   delegate: 'GPU' | 'CPU' | null = null
 
+  constructor(private readonly sources: readonly VisionSource[] = DEFAULT_SOURCES) {}
+
+  /** Tries each asset source in order until one works. */
   async init(): Promise<void> {
-    const fileset = await FilesetResolver.forVisionTasks(WASM_URL)
+    const failures: string[] = []
+    for (const source of this.sources) {
+      try {
+        await this.initFrom(source)
+        log.info(`HandLandmarker ready (${this.delegate}, ${source.label} assets)`)
+        return
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        failures.push(`${source.label}: ${message}`)
+        log.warn(`Could not load hand tracking from ${source.label} assets:`, message)
+      }
+    }
+    throw new Error(
+      `Hand tracking files could not be loaded (${failures.join('; ')}). ` +
+        'Run "pnpm dev" once with an internet connection so the model can be prepared.',
+    )
+  }
+
+  private async initFrom(source: VisionSource): Promise<void> {
+    const fileset = await FilesetResolver.forVisionTasks(source.wasmUrl)
     const create = (delegate: 'GPU' | 'CPU') =>
       HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate },
+        baseOptions: { modelAssetPath: source.modelUrl, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
         minHandDetectionConfidence: 0.5,
@@ -47,7 +87,6 @@ export class HandTracker {
       this.landmarker = await create('CPU')
       this.delegate = 'CPU'
     }
-    log.info(`HandLandmarker ready (${this.delegate})`)
   }
 
   detect(video: HTMLVideoElement, timestampMs: number): HandFrame {
@@ -97,7 +136,7 @@ export class HandTracker {
     return { timestamp: ts, hands, inferenceMs }
   }
 
-    /** Changes landmark smoothing. Filters restart, so avoid calling this repeatedly during tracking. */
+  /** Changes landmark smoothing. Filters restart, so avoid calling this repeatedly during tracking. */
   setSmoothing(config: OneEuroConfig) {
     this.smoother.setConfig(config)
   }

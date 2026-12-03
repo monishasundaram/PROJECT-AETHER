@@ -7,3 +7,7 @@ dist
 __pycache__/
 .pytest_cache/
 *.db
+apps/web/public/mediapipe/
+apps/desktop/dist-electron/
+apps/desktop/renderer/
+apps/desktop/release/
