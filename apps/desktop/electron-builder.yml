@@ -1,0 +1,26 @@
+appId: com.aether.desktop
+productName: AETHER
+copyright: Copyright © AETHER
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist-electron/**/*
+  - renderer/**/*
+  - package.json
+  - "!**/*.map"
+asar: true
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AETHER
+  artifactName: ${productName}-Setup-${version}.${ext}

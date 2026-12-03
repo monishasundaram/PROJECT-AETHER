@@ -7,7 +7,13 @@
     "build": "pnpm --filter @aether/web build",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "desktop:dev": "pnpm --filter @aether/desktop dev",
+        "desktop:pack": "pnpm --filter @aether/web build && pnpm --filter @aether/desktop run pack:dir",
+    "desktop:dist": "pnpm --filter @aether/web build && pnpm --filter @aether/desktop dist"
+  },
+   "pnpm": {
+    "onlyBuiltDependencies": ["electron", "esbuild"]
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",

@@ -1,0 +1,22 @@
+{
+  "name": "@aether/desktop",
+  "productName": "AETHER",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AETHER gesture-controlled 3D engineering workspace",
+  "author": "AETHER",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "dev": "node scripts/dev.mjs",
+    "pack:dir": "node scripts/stage.mjs && node scripts/bundle.mjs && electron-builder --dir",
+    "dist": "node scripts/stage.mjs && node scripts/bundle.mjs && electron-builder --win nsis",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@aether/shared": "workspace:*",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}
