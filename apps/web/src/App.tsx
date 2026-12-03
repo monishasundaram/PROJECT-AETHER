@@ -18,6 +18,7 @@ import { useSystemChecks } from './hooks/useSystemChecks'
 import { gestureBus } from './lib/gestureBus'
 import { monitorStore, settingsStore, useSettings } from './lib/stores'
 import { SavedPanel } from './components/SavedPanel'
+import { useAutoQuality } from './hooks/useAutoQuality'
 
 type Tab = 'workspace' | 'inspect' | 'assembly' | 'saved' | 'settings' | 'monitor'
 const TABS: ReadonlyArray<readonly [Tab, string]> = [
@@ -40,6 +41,7 @@ export function App() {
   const inspecting = useSceneStore((s) => s.inspectingId)
   const assembling = useSceneStore((s) => s.assemblingId)
   const autoStarted = useRef(false)
+  const qualityNotice = useAutoQuality(entered)
 
   // Keyboard or gesture mode changes bring the matching tab forward.
   useEffect(() => {
@@ -99,6 +101,11 @@ export function App() {
             />
           </ErrorBoundary>
           <HelpOverlay />
+              {qualityNotice && (
+            <div key={qualityNotice.seq} className="toast">
+              {qualityNotice.text}
+            </div>
+          )}
           <div className={`float ${settings.ui.showPreview ? '' : 'float-hidden'}`}>
             <CameraPreview videoRef={t.videoRef} canvasRef={t.canvasRef} cameraStatus={t.cameraStatus} />
           </div>

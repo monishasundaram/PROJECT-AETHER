@@ -9,6 +9,7 @@ import {
   type ModelIndex,
 } from '@aether/engineering'
 import { useSceneStore } from '@aether/three-engine'
+import { useExplanation } from '../hooks/useExplanation'
 
 function TreeNode({ index, id, depth, objectId, selected }: { index: ModelIndex; id: string; depth: number; objectId: string; selected: string | null }) {
   const selectPart = useSceneStore((s) => s.selectPart)
@@ -32,6 +33,7 @@ function TreeNode({ index, id, depth, objectId, selected }: { index: ModelIndex;
 }
 
 function Detail({ model, index, id }: { model: ModelDef; index: ModelIndex; id: string }) {
+  const explanation = useExplanation(model, id)
   const c = index.byId.get(id)
   if (!c) return null
 
@@ -48,6 +50,15 @@ function Detail({ model, index, id }: { model: ModelDef; index: ModelIndex; id: 
       <div className="detail-title">{c.name}</div>
       <div className="muted mono">{c.kind === 'assembly' ? 'Assembly' : 'Part'}</div>
 
+      {explanation && (
+        <>
+          <h3>Overview</h3>
+          <p>{explanation.text}</p>
+          <p className="muted">
+            Generated from the component data{explanation.source === 'ai' ? ' by an AI model' : ''}.
+          </p>
+        </>
+      )}
       <h3>Function</h3>
       <p>{c.function}</p>
       <h3>Description</h3>

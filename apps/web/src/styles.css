@@ -254,3 +254,10 @@ input[type='text']:focus { outline: none; border-color: var(--cyan); }
 .wbtns { display: flex; gap: 6px; flex-shrink: 0; }
 .wbtns button { width: auto; padding: 4px 10px; font-size: 12px; }
 button.danger { border-color: var(--bad); color: var(--bad); }
+
+.toast {
+  position: absolute; right: 12px; bottom: 12px; z-index: 6; max-width: 320px;
+  padding: 8px 10px; font-size: 12px; line-height: 1.5; color: var(--warn);
+  background: rgba(10, 11, 13, 0.92); border: 1px solid var(--warn);
+  animation: rowIn 0.25s ease-out;
+}

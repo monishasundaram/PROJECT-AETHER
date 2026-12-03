@@ -123,6 +123,11 @@ export function SettingsPanel(p: Props) {
       <Head title="Graphics" section="graphics" />
       <Select label="Quality" value={s.graphics.quality} options={QUALITY} onChange={(v) => update({ graphics: { quality: v } })} />
       <div className="muted note">Changing quality reloads the 3D view. Your scene is kept.</div>
+        <Toggle
+        label="Lower quality automatically if the frame rate stays low"
+        checked={s.graphics.autoQuality}
+        onChange={(v) => update({ graphics: { autoQuality: v } })}
+      />
       <Toggle label="Show floor grid" checked={s.graphics.showGrid} onChange={(v) => update({ graphics: { showGrid: v } })} />
 
       <Head title="Input" section="input" />

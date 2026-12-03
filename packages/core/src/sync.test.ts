@@ -19,7 +19,7 @@ describe('settings sync', () => {
     }
     const next = settingsFromCloud(local, remote)!
     expect(next.camera).toEqual({ deviceId: 'local-cam', autoStart: true })
-    expect(next.graphics).toEqual({ quality: 'low', showGrid: false })
+    expect(next.graphics).toMatchObject({ quality: 'low', showGrid: false })    
     expect(next.gesture.sensitivity).toBe(1.5)
   })
 

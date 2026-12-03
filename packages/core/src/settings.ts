@@ -25,9 +25,11 @@ export interface Settings {
     grabHoldMs: number
     smoothing: Smoothing
   }
-  graphics: {
+    graphics: {
     quality: Quality
     showGrid: boolean
+    /** Steps quality down automatically if the frame rate stays low. */
+    autoQuality: boolean
   }
   input: {
     hand: boolean
@@ -64,8 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   version: SETTINGS_VERSION,
   camera: { deviceId: null, autoStart: false },
   gesture: { sensitivity: 1, dominantHand: 'Right', pinchEnter: 0.28, pinchExit: 0.4, grabHoldMs: 250, smoothing: 'balanced' },
-  graphics: { quality: 'medium', showGrid: true },
-  input: { hand: true, mouse: true, keyboard: true, cursorReach: 0.12, openPalmMode: 'select' },
+  graphics: { quality: 'medium', showGrid: true, autoQuality: true },  input: { hand: true, mouse: true, keyboard: true, cursorReach: 0.12, openPalmMode: 'select' },
   ui: { showIntro: true, showPreview: true, showSkeleton: true, showCursor: true, showHelp: true },
 }
 
@@ -116,6 +117,7 @@ export function sanitizeSettings(input: unknown): Settings {
     graphics: {
       quality: pick(gfx.quality, QUALITIES, d.graphics.quality),
       showGrid: bool(gfx.showGrid, d.graphics.showGrid),
+      autoQuality: bool(gfx.autoQuality, d.graphics.autoQuality),
     },
     input: {
       hand,
