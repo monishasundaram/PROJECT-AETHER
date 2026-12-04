@@ -186,7 +186,3 @@ The original plan also listed `packages/ui` and `packages/asset-manager`. They w
 - [Development guide](docs/development.md): setup, camera permissions, configuration, adding models, packaging
 - [Manual webcam test](docs/manual-webcam-test.md)
 - [Known limitations and roadmap](docs/limitations-and-roadmap.md)
-
-## License
-
-Not chosen yet. Add a `LICENSE` file before sharing the repository publicly.
