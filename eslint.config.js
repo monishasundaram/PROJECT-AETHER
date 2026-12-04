@@ -8,10 +8,23 @@ const nodeGlobals = {
   fetch: 'readonly',
   AbortSignal: 'readonly',
   Buffer: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
 }
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/dist-electron/**', '**/release/**', '**/renderer/**', '**/node_modules/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/dist-electron/**',
+      '**/release/**',
+      '**/renderer/**',
+      '**/node_modules/**',
+      '.venv/**',
+      'backend/**',
+      'apps/web/public/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.mjs', '**/*.js'], languageOptions: { globals: nodeGlobals } },

@@ -1,8 +1,8 @@
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, type BrowserWindowConstructorOptions } from 'electron'
 import { log } from './log'
 
 export interface WindowOptions {
-  preloadPath: string
+  webPreferences: NonNullable<BrowserWindowConstructorOptions['webPreferences']>
   startUrl: string
   devToolsEnabled: boolean
 }
@@ -17,17 +17,7 @@ export function createMainWindow(options: WindowOptions): BrowserWindow {
     backgroundColor: '#0a0b0d',
     title: 'AETHER',
     autoHideMenuBar: true,
-    webPreferences: {
-      preload: options.preloadPath,
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-      allowRunningInsecureContent: false,
-      webviewTag: false,
-      devTools: options.devToolsEnabled,
-      spellcheck: false,
-    },
+    webPreferences: options.webPreferences,
   })
 
   win.once('ready-to-show', () => win.show())

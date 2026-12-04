@@ -9,6 +9,8 @@ import { log, logPath } from './log'
 import { installPermissionHandlers } from './permissions'
 import { installAppProtocol, registerAppScheme } from './protocol'
 import { createMainWindow } from './window'
+import { runSmokeTest } from './smoke'
+import { secureWebPreferences } from '../lib/webPreferences'
 
 const APP_ID = 'com.aether.desktop'
 
@@ -22,6 +24,12 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   void start()
 }
+// Automated self-check, used by `pnpm desktop:smoke` and CI. Does nothing unless the runner sets these variables.
+const smoke =
+  process.env.AETHER_SMOKE_TEST === '1'
+    ? { out: process.env.AETHER_SMOKE_OUT, userData: process.env.AETHER_SMOKE_USER_DATA }
+    : null
+if (smoke?.userData) app.setPath('userData', smoke.userData) // a private profile, so a running AETHER cannot block the test
 
 function loadApiConfig() {
   let fileApi: string | undefined
@@ -95,12 +103,16 @@ async function start() {
   }
   installIpc(config, (url) => isAllowedNavigation(url, allowedOrigins))
 
-  createMainWindow({
-    preloadPath: path.join(__dirname, 'preload.js'),
+      const webPreferences = secureWebPreferences(
+    path.join(__dirname, 'preload.js'),
+    !app.isPackaged || process.env.AETHER_DEVTOOLS === '1',
+  )
+  const win = createMainWindow({
+    webPreferences,
     startUrl,
-    devToolsEnabled: !app.isPackaged || process.env.AETHER_DEVTOOLS === '1',
+    devToolsEnabled: webPreferences.devTools === true,
   })
-
+  if (smoke) void runSmokeTest(win, smoke.out, webPreferences)
   log(
     'info',
     `AETHER ${config.appVersion} started (Electron ${config.versions.electron}, ${devUrl ? 'dev server' : 'packaged files'}, ` +

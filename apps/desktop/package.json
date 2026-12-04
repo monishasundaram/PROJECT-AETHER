@@ -11,6 +11,8 @@
     "dev": "node scripts/dev.mjs",
     "pack:dir": "node scripts/stage.mjs && node scripts/bundle.mjs && electron-builder --dir",
     "dist": "node scripts/stage.mjs && node scripts/bundle.mjs && electron-builder --win nsis",
+    "smoke": "node scripts/stage.mjs && node scripts/bundle.mjs && node scripts/smoke.mjs",
+    "smoke:packaged": "node scripts/smoke.mjs --packaged",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
