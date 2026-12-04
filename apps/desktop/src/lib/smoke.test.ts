@@ -17,6 +17,7 @@ const good = (): SmokeInput => ({
     traversal: { status: 404, type: 'text/plain', bytes: 9 },
     model: { status: 200, type: 'application/octet-stream', bytes: 7_800_000 },
     wasm: { status: 200, type: 'application/wasm', bytes: 9_000_000 },
+    wasmCompile: 'ok',
     audio: 'NotAllowedError',
     geo: 1,
     windowOpenBlocked: true,
@@ -57,6 +58,7 @@ describe('evaluateSmoke', () => {
     ['microphone opened', (i: SmokeInput) => (i.raw.audio = 'granted'), /microphone/],
     ['camera query broken', (i: SmokeInput) => (i.raw.cameraAccess = 'error'), /camera-access/],
     ['navigation succeeded', (i: SmokeInput) => (i.navigation.after = 'https://example.com/'), /Navigating away/],
+    ['wasm blocked by the policy', (i: SmokeInput) => (i.raw.wasmCompile = 'CompileError: blocked'), /compiled/],
   ])('fails when %s', (_label, mutate, name) => {
     expect(failed(mutate).join()).toMatch(name)
   })
@@ -76,7 +78,7 @@ describe('evaluateSmoke', () => {
     expect(failed((i) => (i.raw.csp = null)).join()).toMatch(/Content-Security-Policy/)
     expect(failed((i) => (i.raw.csp = "default-src 'self'; script-src 'self' 'unsafe-eval'")).join()).toMatch(/Content-Security-Policy/)
     expect(failed((i) => (i.raw.csp = "script-src 'self' 'unsafe-inline'")).join()).toMatch(/Content-Security-Policy/)
-    expect(failed((i) => (i.raw.csp = "script-src https://cdn.example.com")).join()).toMatch(/Content-Security-Policy/)
+    expect(failed((i) => (i.raw.csp = 'script-src https://cdn.example.com')).join()).toMatch(/Content-Security-Policy/)
   })
 
   it('does not mistake wasm-unsafe-eval for unsafe-eval', () => {
@@ -89,6 +91,7 @@ describe('evaluateSmoke', () => {
     expect(failed((i) => (i.raw.model = { status: 200, bytes: 100 })).join()).toMatch(/model/)
     expect(failed((i) => (i.raw.model = { status: 404 })).join()).toMatch(/model/)
     expect(failed((i) => (i.raw.wasm = { status: 200, type: 'text/plain', bytes: 9_000_000 })).join()).toMatch(/WebAssembly/)
+    expect(failed((i) => (i.raw.wasmCompile = undefined)).join()).toMatch(/compiled/)
   })
 
   it('skips protocol-specific checks when running from a dev server', () => {

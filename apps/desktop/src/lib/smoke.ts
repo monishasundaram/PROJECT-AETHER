@@ -61,6 +61,7 @@ export const RENDERER_SCRIPT = `(async () => {
   };
   out.model = await probeUrl('/mediapipe/hand_landmarker.task');
   out.wasm = await probeUrl('/mediapipe/wasm/vision_wasm_internal.wasm');
+  try { await WebAssembly.compileStreaming(fetch('/mediapipe/wasm/vision_wasm_internal.wasm')); out.wasmCompile = 'ok'; } catch (e) { out.wasmCompile = String(e); }
   out.traversal = await probeUrl('/..%2f..%2fpackage.json');
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -148,6 +149,7 @@ export function evaluateSmoke(input: SmokeInput): SmokeReport {
       wasm.status === 200 && wasm.type === 'application/wasm',
       `status ${String(wasm.status)}, ${String(wasm.type)}`,
     )
+    hard('WebAssembly can be compiled under the policy', raw.wasmCompile === 'ok', String(raw.wasmCompile))
   } else {
     info('Packaged-protocol checks skipped', `running from ${String(raw.protocol)}`)
   }
