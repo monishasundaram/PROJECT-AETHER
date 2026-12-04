@@ -7,6 +7,18 @@ export type PartShape =
   | { type: 'tube'; outerRadius: number; innerRadius: number; height: number }
   | { type: 'sphere'; radius: number }
   | { type: 'torus'; radius: number; tube: number }
+  | {
+      /** A mesh from an imported file. The renderer looks it up by asset id and mesh index. */
+      type: 'asset'
+      assetId: string
+      meshIndex: number
+      /** Center of the mesh's bounding box in the mesh's own coordinates. The part is positioned by this point. */
+      center: Vec3
+      /** World scale of the mesh, including the model's normalisation. A negative component means a mirrored part. */
+      scale: Vec3
+      /** Extents of the part's axis-aligned bounding box in model units. Used for tolerances and placeholders. */
+      size: Vec3
+    }
 
 export type LinkKind =
   | 'bolted'
@@ -73,7 +85,8 @@ export interface ModelDef {
   description: string
   source: 'procedural' | 'gltf'
   /** 'sample' = illustrative content, not manufacturer or standards data. */
-  dataQuality: 'sample' | 'verified'
+    /** 'sample' = illustrative content; 'verified' = manufacturer or standards data; 'imported' = built from a user file. */
+  dataQuality: 'sample' | 'verified' | 'imported'
   /** Height of the model origin above the floor so the assembled model rests on the grid. */
   restY: number
   components: ComponentDef[]

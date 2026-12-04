@@ -17,6 +17,17 @@ function validateShape(id: string, s: PartShape): string[] {
       return s.radius > 0 ? [] : bad('sphere radius must be positive')
     case 'torus':
       return s.radius > 0 && s.tube > 0 ? [] : bad('torus radius and tube must be positive')
+    case 'asset':
+      return s.assetId.length > 0 &&
+        Number.isInteger(s.meshIndex) &&
+        s.meshIndex >= 0 &&
+        finite(s.center) &&
+        finite(s.scale) &&
+        s.scale.every((n) => n !== 0) &&
+        finite(s.size) &&
+        s.size.every((n) => n >= 0)
+        ? []
+        : bad('asset parts need an asset id, a mesh index, finite non-zero scale and non-negative size')
   }
 }
 

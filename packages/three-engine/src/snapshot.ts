@@ -31,12 +31,19 @@ const round = (n: number, digits: number) => {
   return Math.round(n * f) / f
 }
 
+const isImported = (modelId: string | undefined): boolean => !!modelId && getModel(modelId)?.source === 'gltf'
+
+/** How many objects in the scene cannot be saved: imported models exist only in this session. */
+export function countUnsavable(scene: SceneLike): number {
+  return scene.order.filter((id) => isImported(scene.objects[id]?.modelId)).length
+}
+
 /** What gets saved: each model's transform and explode state. Rounded so equal scenes compare equal. */
 export function captureSnapshot(scene: SceneLike): SceneSnapshot {
   const objects: SnapshotObject[] = []
   for (const id of scene.order) {
     const o = scene.objects[id]
-    if (!o || o.kind !== 'model' || !o.modelId) continue
+        if (!o || o.kind !== 'model' || !o.modelId || isImported(o.modelId)) continue
     const view = scene.views[id]
     const config = view?.config ?? DEFAULT_EXPLODE
     objects.push({

@@ -101,7 +101,7 @@ export const positionTolerance = (part: PartDef, cfg: PlacementConfig = DEFAULT_
 export function orientationError(part: PartDef, delta: Quat): number {
   const s = part.shape
   if (s.type === 'sphere') return 0
-  if (s.type === 'box') return quatAngle(delta)
+  if (s.type === 'box' || s.type === 'asset') return quatAngle(delta)
   const local: Vec3 = s.type === 'torus' ? [0, 0, 1] : [0, 1, 0]
   const axis = rotateVec(quatFromEulerXYZ(part.rotation ?? [0, 0, 0]), local)
   const now = rotateVec(delta, axis)

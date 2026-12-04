@@ -74,6 +74,8 @@ export function boundingRadius(shape: PartShape): number {
       return shape.radius
     case 'torus':
       return shape.radius + shape.tube
+    case 'asset':
+      return 0.5 * Math.hypot(shape.size[0], shape.size[1], shape.size[2])
   }
 }
 
@@ -89,6 +91,8 @@ export function maxDimension(shape: PartShape): number {
       return shape.radius * 2
     case 'torus':
       return (shape.radius + shape.tube) * 2
+    case 'asset':
+      return Math.max(shape.size[0], shape.size[1], shape.size[2])
   }
 }
 

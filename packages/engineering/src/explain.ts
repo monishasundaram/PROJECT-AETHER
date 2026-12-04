@@ -66,8 +66,11 @@ export function describeFromMetadata(ctx: ExplanationContext): Explanation {
     parts.push(`It connects to ${joinList(described)}.`)
   }
 
-  if (ctx.model.dataQuality === 'sample') {
+    if (ctx.model.dataQuality === 'sample') {
     parts.push('This description is illustrative sample data, not a manufacturer specification.')
+  }
+  if (ctx.model.dataQuality === 'imported') {
+    parts.push('This model was imported from a file: names and structure come from the file, and function and material are not specified.')
   }
   return { text: parts.join(' '), source: 'metadata', facts: unique(facts) }
 }

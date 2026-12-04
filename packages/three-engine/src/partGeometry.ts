@@ -27,5 +27,8 @@ export function buildPartGeometry(shape: PartShape): BufferGeometry {
       return new SphereGeometry(shape.radius, 32, 24)
     case 'torus':
       return new TorusGeometry(shape.radius, shape.tube, 16, 48)
+      case 'asset':
+      // The real mesh is rendered from the loaded file. This box is only a placeholder of the same size.
+      return new BoxGeometry(Math.max(shape.size[0], 1e-3), Math.max(shape.size[1], 1e-3), Math.max(shape.size[2], 1e-3))
   }
 }
