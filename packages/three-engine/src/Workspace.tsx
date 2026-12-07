@@ -9,6 +9,7 @@ import { ModelObject } from './ModelObject'
 import { MouseInput } from './MouseInput'
 import { QUALITY_PROFILES, type GraphicsQuality } from './quality'
 import { RenderStatsReporter, type RenderStats } from './RenderStats'
+import { RoomLight } from './RoomLight'
 import { SceneObject } from './SceneObject'
 import { useSceneStore } from './sceneStore'
 
@@ -36,10 +37,11 @@ interface ContentsProps {
   bus: GestureBus
   showGrid: boolean
   mouseEnabled: boolean
+  environment: boolean
   onRenderStats?: (stats: RenderStats) => void
 }
 
-function Contents({ bus, showGrid, mouseEnabled, onRenderStats }: ContentsProps) {
+function Contents({ bus, showGrid, mouseEnabled, environment, onRenderStats }: ContentsProps) {
   const order = useSceneStore((s) => s.order)
 
   return (
@@ -50,6 +52,7 @@ function Contents({ bus, showGrid, mouseEnabled, onRenderStats }: ContentsProps)
       <ambientLight intensity={0.5} />
       <directionalLight position={[5, 8, 5]} intensity={1.4} />
       <directionalLight position={[-6, 3, -4]} intensity={0.4} color="#22d3ee" />
+      {environment && <RoomLight />}
 
       {showGrid && (
         <Grid
@@ -115,7 +118,13 @@ export function Workspace({
           gl.domElement.addEventListener('webglcontextrestored', () => log.info('WebGL context restored'))
         }}
       >
-        <Contents bus={bus} showGrid={showGrid} mouseEnabled={mouseEnabled} onRenderStats={onRenderStats} />
+        <Contents
+          bus={bus}
+          showGrid={showGrid}
+          mouseEnabled={mouseEnabled}
+          environment={quality !== 'low'}
+          onRenderStats={onRenderStats}
+        />
       </Canvas>
       {showCursor && <HandCursor bus={bus} />}
       {keyboardEnabled && <KeyboardInput />}

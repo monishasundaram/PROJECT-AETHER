@@ -1,5 +1,9 @@
-import { MODELS } from '@aether/engineering'
+import { useRef } from 'react'
+import type { ModelDef } from '@aether/engineering'
 import { KEYBOARD_HELP, MAX_SCENE_OBJECTS, useSceneStore } from '@aether/three-engine'
+import { useModelImport } from '../hooks/useModelImport'
+import { useModelList } from '../hooks/useModelList'
+import { ConfirmButton } from './controls'
 
 function ObjectRow({ id }: { id: string }) {
   const name = useSceneStore((s) => s.objects[id]?.name)
@@ -13,7 +17,40 @@ function ObjectRow({ id }: { id: string }) {
   )
 }
 
+interface LibraryRowProps {
+  model: ModelDef
+  full: boolean
+  busy: boolean
+  onAdd: () => void
+  onRemove: () => void
+}
+
+function LibraryRow({ model, full, busy, onAdd, onRemove }: LibraryRowProps) {
+  const add = (
+    <button
+      className="lib"
+      title={full ? `The scene is full (${MAX_SCENE_OBJECTS} objects).` : model.description}
+      disabled={full}
+      onClick={onAdd}
+    >
+      <span>+ {model.name}</span>
+      <span className="muted">{model.category}</span>
+    </button>
+  )
+  if (model.source !== 'gltf') return add
+  return (
+    <div className="librow">
+      {add}
+      <ConfirmButton label="Remove" confirmLabel="Remove?" disabled={busy} onConfirm={onRemove} />
+    </div>
+  )
+}
+
 export function ObjectPanel() {
+  const models = useModelList()
+  const importer = useModelImport()
+  const fileInput = useRef<HTMLInputElement>(null)
+
   const order = useSceneStore((s) => s.order)
   const full = order.length >= MAX_SCENE_OBJECTS
   const selectedId = useSceneStore((s) => s.selectedId)
@@ -27,22 +64,49 @@ export function ObjectPanel() {
     <aside className="panel">
       <h2>Asset library</h2>
       <div className="liblist">
-        {MODELS.map((m) => (
-          <button
+        {models.map((m) => (
+          <LibraryRow
             key={m.id}
-            className="lib"
-            title={full ? `The scene is full (${MAX_SCENE_OBJECTS} objects).` : m.description}
-            disabled={full}
-            onClick={() => {
+            model={m}
+            full={full}
+            busy={importer.busy}
+            onAdd={() => {
               const id = addModel(m.id)
               if (id) select(id)
             }}
-          >
-            <span>+ {m.name}</span>
-            <span className="muted">{m.category}</span>
-          </button>
+            onRemove={() => importer.remove(m.id)}
+          />
         ))}
       </div>
+
+      <h2>Import</h2>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".glb,model/gltf-binary"
+        hidden
+        aria-label="Choose a GLB file"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = '' // so choosing the same file again still triggers a change
+          if (file) void importer.importFile(file)
+        }}
+      />
+      <div className="actions">
+        <button disabled={importer.busy || full} onClick={() => fileInput.current?.click()}>
+          {importer.busy ? 'Importing…' : 'Import GLB…'}
+        </button>
+      </div>
+      <div className="muted note">
+        Single .glb files up to 40 MB and 120 parts. Imported models last for this session only and cannot be saved to the cloud yet.
+      </div>
+      {importer.notice && (
+        <div key={importer.notice.seq} className={`feedback ${importer.notice.tone}`}>
+          {importer.notice.lines.map((line, i) => (
+            <div key={i}>{line}</div>
+          ))}
+        </div>
+      )}
 
       <h2>Scene</h2>
       <div className="objlist">

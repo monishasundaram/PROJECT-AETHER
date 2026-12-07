@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3, type BufferAttribute, type Group } from 'three'
 import {
@@ -11,15 +11,22 @@ import {
   partPosition,
   quatFromEulerXYZ,
   quatMultiply,
+  type AssetShape,
   type ExplodeLayout,
   type ModelDef,
   type ModelIndex,
   type PartDef,
 } from '@aether/engineering'
+import { createLogger } from '@aether/shared'
+import { acquireAsset, releaseAsset } from './assets/assetStore'
+import { instantiate, type PartInstance } from './assets/instance'
+import { applyLook } from './assets/look'
+import { assetPlacement } from './assets/placement'
 import { AssemblyOverlay } from './AssemblyOverlay'
 import { buildPartGeometry } from './partGeometry'
 import { useSceneStore } from './sceneStore'
 
+const log = createLogger('render')
 const tmpPos = new Vector3()
 const tmpQuat = new Quaternion()
 const partQuat = new Quaternion()
@@ -27,6 +34,85 @@ const SMOOTHING = 16 // object transform follow speed
 const POSE_SMOOTHING = 24 // assembly part follow speed
 const EXPLODE_RATE = 5 // explode/assemble animation speed
 const NO_ROTATION: [number, number, number] = [0, 0, 0]
+
+interface BodyProps {
+  part: PartDef
+  glow: number
+  highlighted: boolean
+  opacity: number
+}
+
+/** A built-in part: geometry generated from its shape. */
+function PrimitiveBody({ part, glow, highlighted, opacity }: BodyProps) {
+  const geometry = useMemo(() => buildPartGeometry(part.shape), [part.shape])
+  useEffect(() => () => geometry.dispose(), [geometry])
+
+  return (
+    <mesh geometry={geometry} userData={{ partId: part.id }}>
+      <meshStandardMaterial
+        color={part.color}
+        metalness={0.4}
+        roughness={0.5}
+        transparent={opacity < 1}
+        opacity={opacity}
+        depthWrite={opacity >= 1}
+        emissive={highlighted ? '#22d3ee' : part.color}
+        emissiveIntensity={glow}
+      />
+    </mesh>
+  )
+}
+
+type AssetState = { kind: 'ready'; instance: PartInstance } | { kind: 'missing' } | null
+
+/** An imported part: the loaded mesh, with its own copy of the materials so it can be lit independently. */
+function AssetBody({ part, shape, glow, opacity }: { part: PartDef; shape: AssetShape; glow: number; opacity: number }) {
+  const [state, setState] = useState<AssetState>(null)
+  const placement = useMemo(() => assetPlacement(shape), [shape])
+
+  // Every successful acquire is paired with a release, so the asset's GPU data is freed exactly once,
+  // after the last part using it has left the screen.
+  useEffect(() => {
+    const record = acquireAsset(shape.assetId)
+    const template = record?.templates.get(shape.meshIndex)
+    if (!record || !template) {
+      if (record) releaseAsset(record)
+      log.warn(`Imported part "${part.name}" has no loaded data (asset ${shape.assetId}, mesh ${shape.meshIndex})`)
+      setState({ kind: 'missing' })
+      return
+    }
+    const instance = instantiate(template)
+    setState({ kind: 'ready', instance })
+    return () => {
+      instance.dispose()
+      releaseAsset(record)
+    }
+  }, [shape.assetId, shape.meshIndex, part.name])
+
+  useEffect(() => {
+    if (state?.kind === 'ready') applyLook(state.instance.materials, { glow, opacity })
+  }, [state, glow, opacity])
+
+  if (state === null) return null
+
+  if (state.kind === 'missing') {
+    return (
+      <mesh userData={{ partId: part.id }}>
+        <boxGeometry args={[Math.max(shape.size[0], 0.05), Math.max(shape.size[1], 0.05), Math.max(shape.size[2], 0.05)]} />
+        <meshBasicMaterial color="#f87171" wireframe />
+      </mesh>
+    )
+  }
+
+  return (
+    <group userData={{ partId: part.id }}>
+      <group position={placement.position} scale={placement.scale}>
+        {/* dispose={null}: the asset store owns the shared geometry and textures, not React. */}
+        <primitive object={state.instance.root} dispose={null} />
+      </group>
+    </group>
+  )
+}
 
 interface PartMeshProps {
   part: PartDef
@@ -39,8 +125,6 @@ interface PartMeshProps {
 
 function PartMesh({ part, objectId, index, emphasis, register }: PartMeshProps) {
   const node = useRef<Group>(null)
-  const geometry = useMemo(() => buildPartGeometry(part.shape), [part.shape])
-  useEffect(() => () => geometry.dispose(), [geometry])
 
   useEffect(() => {
     register(part.id, node.current)
@@ -66,20 +150,14 @@ function PartMesh({ part, objectId, index, emphasis, register }: PartMeshProps) 
   const highlighted = picked || hovered || carried
   const glow = carried ? 0.6 : picked ? 0.7 : hovered ? 0.4 : loose ? Math.max(emphasis, 0.14) : emphasis
 
+  const shape = part.shape
   return (
     <group ref={node} position={part.position} rotation={part.rotation ?? NO_ROTATION}>
-      <mesh geometry={geometry} userData={{ partId: part.id }}>
-        <meshStandardMaterial
-          color={part.color}
-          metalness={0.4}
-          roughness={0.5}
-          transparent={opacity < 1}
-          opacity={opacity}
-          depthWrite={opacity >= 1}
-          emissive={highlighted ? '#22d3ee' : part.color}
-          emissiveIntensity={glow}
-        />
-      </mesh>
+      {shape.type === 'asset' ? (
+        <AssetBody part={part} shape={shape} glow={glow} opacity={dimmed && !picked ? 0.18 : 1} />
+      ) : (
+        <PrimitiveBody part={part} glow={glow} highlighted={highlighted} opacity={opacity} />
+      )}
     </group>
   )
 }

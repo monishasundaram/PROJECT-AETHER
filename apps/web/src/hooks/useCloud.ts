@@ -8,7 +8,7 @@ import {
   type WorkspaceSummary,
 } from '@aether/core'
 import { createLogger } from '@aether/shared'
-import { parseSnapshot, snapshotKey, useSceneStore } from '@aether/three-engine'
+import { countUnsavable, parseSnapshot, snapshotKey, useSceneStore } from '@aether/three-engine'
 import { api } from '../lib/cloud'
 import { settingsStore } from '../lib/stores'
 import { captureScene, currentSceneKey, workspaceSession } from '../lib/workspaceSession'
@@ -88,8 +88,15 @@ export function useCloud() {
     (name: string) =>
       run(async () => {
         const snapshot = captureScene()
-        if (snapshot.objects.length === 0) {
-          say('warn', 'The scene is empty. Add a model before saving.')
+                if (snapshot.objects.length === 0) {
+          const s = useSceneStore.getState()
+          const skipped = countUnsavable({ order: s.order, objects: s.objects, views: s.views })
+          say(
+            'warn',
+            skipped > 0
+              ? 'Imported models cannot be saved to the cloud yet. Add a built-in model first.'
+              : 'The scene is empty. Add a model before saving.',
+          )
           return false
         }
         const ws = await api.createWorkspace(name.trim(), snapshot)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MAX_SCENE_OBJECTS, useSceneStore } from '@aether/three-engine'
+import { MAX_SCENE_OBJECTS, countUnsavable, useSceneStore } from '@aether/three-engine'
 import { useCloud } from '../hooks/useCloud'
 import { useSceneDirty } from '../hooks/useSceneDirty'
 import { API_URL } from '../lib/cloud'
@@ -15,6 +15,7 @@ export function SavedPanel() {
   const current = useWorkspaceSession((s) => s.current)
   const dirty = useSceneDirty()
   const objectCount = useSceneStore((s) => s.order.length)
+  const unsavable = useSceneStore((s) => countUnsavable({ order: s.order, objects: s.objects, views: s.views }))
   const [name, setName] = useState('')
 
   const trimmed = name.trim()
@@ -47,6 +48,11 @@ export function SavedPanel() {
       <div className="muted note">
         {objectCount}/{MAX_SCENE_OBJECTS} objects. Saves models, positions and explode state. Assembly progress is not saved.
       </div>
+            {unsavable > 0 && (
+        <div className="muted note">
+          {unsavable} imported object{unsavable === 1 ? '' : 's'} will not be saved: imported models last for this session only.
+        </div>
+      )}
 
       <form
         className="saveform"

@@ -138,6 +138,11 @@ export function InspectionPanel() {
       <h2>Engineering inspection</h2>
       <div className="detail-title">{model.name}</div>
       <div className="muted note">{model.description}</div>
+            {model.dataQuality === 'imported' && (
+        <div className="banner">
+          Imported from a file. Names and structure come from the file; function and material are not specified, and nothing here has been verified.
+        </div>
+      )}
       {model.dataQuality === 'sample' && (
         <div className="banner">Sample data: illustrative descriptions of a simplified model, not manufacturer specifications.</div>
       )}

@@ -41,6 +41,18 @@ export function AssemblyPanel() {
     [model, spec, placed],
   )
 
+    if (objectId && model && !spec) {
+    return (
+      <aside className="panel">
+        <h2>Virtual assembly</h2>
+        <div className="detail-title">{model.name}</div>
+        <div className="banner">
+          Assembly is only available for the built-in models. Imported models have no attachment-point rules, so they support exploded
+          view and inspection only.
+        </div>
+      </aside>
+    )
+  }
   if (!objectId || !model || !spec || !index) {
     return (
       <aside className="panel">

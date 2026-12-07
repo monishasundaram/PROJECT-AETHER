@@ -261,3 +261,7 @@ button.danger { border-color: var(--bad); color: var(--bad); }
   background: rgba(10, 11, 13, 0.92); border: 1px solid var(--warn);
   animation: rowIn 0.25s ease-out;
 }
+
+.librow { display: flex; gap: 6px; }
+.librow .lib { flex: 1; min-width: 0; }
+.librow > button:not(.lib) { width: auto; flex-shrink: 0; }
