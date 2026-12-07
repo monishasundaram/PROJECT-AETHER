@@ -20,6 +20,8 @@ export type PartShape =
       size: Vec3
     }
 
+    export type AssetShape = Extract<PartShape, { type: 'asset' }>
+
 export type LinkKind =
   | 'bolted'
   | 'press-fit'
