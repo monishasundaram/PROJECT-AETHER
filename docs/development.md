@@ -95,3 +95,11 @@ installer add a 256 x 256 `apps/desktop/build/icon.ico`. The installer is unsign
 | electron-builder: "Cannot create symbolic link" | Turn on Windows Developer Mode, or run the terminal as administrator once |
 | `ERR_PNPM_JSON_PARSE` | A trailing comma in a `package.json` |
 | Backend: "table users already exists" when migrating | The database came from `create_all`. Delete it, or `alembic stamp head` |
+
+## Importing a model
+
+Use **Import GLB…** in the Workspace tab. Export from Blender as glTF Binary (.glb) with Draco compression off.
+Name your objects: they become component names. Keep the hierarchy meaningful (one node per real part), merge tiny
+meshes, and stay under 120 parts. A rejected file shows the reason in a red notice. The pipeline is
+`parseGlb` -> `normalizeGltf` -> `GLTFLoader` -> `mapGltfToModel` (packages/engineering/src/gltf and
+packages/three-engine/src/assets), and each stage has tests with generated fixtures.

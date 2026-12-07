@@ -4,7 +4,7 @@
 
 | Item | Notes |
 |---|---|
-| **GLB / GLTF import** | The original specification asked for loading and validating models, an asset library and a Blender pipeline. The three models are procedural. The component schema was designed so imported models can produce the same structure, but the loader, validation and mesh-to-component mapping do not exist |
+| Imported-model extras | Imports exist (see below) but have no assembly rules, are not saved to the cloud or between sessions, and `.gltf` with separate files, Draco/Meshopt/KTX2 compression and animation are not supported |
 | Single-hand two-finger zoom | Replaced by two-hand pinch zoom |
 | WebSocket communication | Skipped: nothing currently needs server push |
 | `packages/ui`, `packages/asset-manager` | Not created. The UI is in `apps/web` |
@@ -32,6 +32,9 @@
 - **The window does not remember its size or position.**
 - **Browser support.** Developed against Chromium-based browsers. Firefox hides camera names until permission is
   granted and cannot report permission state; the memory readout is Chromium-only.
+- **Imported models:** single `.glb` only, scaled to 3 units, and kept for the session only. Hovering a very dense
+  mesh (near the 250k-triangle limit) costs a ray test against every triangle, which can slow the frame rate.
+  Units and the file's own lighting and cameras are ignored.
 
 ## Roadmap
 

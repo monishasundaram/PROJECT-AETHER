@@ -30,6 +30,9 @@ always work as a fallback.
 - **Cloud workspaces.** Optional FastAPI + SQLAlchemy backend (SQLite or PostgreSQL) that saves scenes and
   settings. The app works fully without it.
 - **Desktop app.** Hardened Electron shell with an offline-capable installer for Windows.
+- **GLB import.** Load a single `.glb` file (up to 40 MB, 120 parts, 250k triangles). The node hierarchy becomes
+  the component tree, so imported models get exploded view and inspection. Names come from the file;
+  function and material are shown as "not specified".
 
 ## Architecture at a glance
 
