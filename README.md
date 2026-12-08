@@ -155,9 +155,12 @@ The target is 30 FPS or better for both rendering and hand tracking on a Windows
 open the Monitor tab. If the frame rate stays low, quality steps down automatically (Settings, Graphics).
 Fill in your own results:
 
-| Machine | Quality | Render FPS | Tracking FPS | Inference (ms) |
-|---|---|---|---|---|
-| | | | | |
+Measure your own machine in **Monitor, Benchmark** (30 seconds) and **Soak test** (5 minutes), then paste the row
+the app copies for you. Results from the project's author go here:
+
+| Machine | Quality | Render FPS | Tracking FPS | Inference (ms) | Scene |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
 
 ## Project layout
 
@@ -189,3 +192,7 @@ The original plan also listed `packages/ui` and `packages/asset-manager`. They w
 - [Development guide](docs/development.md): setup, camera permissions, configuration, adding models, packaging
 - [Manual webcam test](docs/manual-webcam-test.md)
 - [Known limitations and roadmap](docs/limitations-and-roadmap.md)
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own licences (React, Three.js and MediaPipe among them).

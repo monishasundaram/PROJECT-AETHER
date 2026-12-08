@@ -12,7 +12,10 @@
     "desktop:pack": "pnpm --filter @aether/web build && pnpm --filter @aether/desktop run pack:dir",
     "desktop:dist": "pnpm --filter @aether/web build && pnpm --filter @aether/desktop dist",
     "desktop:smoke": "pnpm --filter @aether/web build && pnpm --filter @aether/desktop run smoke",
-    "desktop:smoke:packaged": "pnpm --filter @aether/desktop run smoke:packaged"
+    "desktop:smoke:packaged": "pnpm --filter @aether/desktop run smoke:packaged",
+    "description": "Gesture-controlled 3D engineering workspace: webcam hand tracking, exploded views, virtual assembly",
+    "license": "MIT",
+    "repository": { "type": "git", "url": "https://github.com/monishasundaram/PROJECT-AETHER.git" }
   },
    "pnpm": {
     "onlyBuiltDependencies": ["electron", "esbuild"]

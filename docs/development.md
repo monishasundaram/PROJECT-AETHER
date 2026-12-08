@@ -103,3 +103,11 @@ Name your objects: they become component names. Keep the hierarchy meaningful (o
 meshes, and stay under 120 parts. A rejected file shows the reason in a red notice. The pipeline is
 `parseGlb` -> `normalizeGltf` -> `GLTFLoader` -> `mapGltfToModel` (packages/engineering/src/gltf and
 packages/three-engine/src/assets), and each stage has tests with generated fixtures.
+
+## Benchmarking
+
+Monitor tab, Benchmark. For comparable results: add the three sample models, explode them, start the camera, and leave
+the window visible and the scene untouched. The run is rejected if the window was hidden, the scene changed, or the
+graphics quality changed (turn off automatic step-down first). Targets: rendering averaging 30 FPS or more with the
+slowest 5% of seconds at 24 or more, hand tracking averaging 24 or more, and GPU geometries and textures growing by
+no more than 2 in a run. A 5-minute soak that fails the resource check is a leak: note what you did and report it.

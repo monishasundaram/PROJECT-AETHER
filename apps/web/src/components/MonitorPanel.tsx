@@ -4,6 +4,7 @@ import { logBuffer } from '@aether/shared'
 import { downloadText } from '../lib/download'
 import { APP_VERSION, monitorStore, session, useLogs, useMonitor, useSettings } from '../lib/stores'
 import { desktop } from '../lib/desktop'
+import { BenchmarkPanel } from './BenchmarkPanel'
 
 const MARK: Record<CheckStatus, string> = { pass: '✓', warn: '!', fail: '✕', info: 'i' }
 
@@ -122,6 +123,7 @@ export function MonitorPanel({ checks, cameraActive }: Props) {
         value={camera ? `${camera.width}×${camera.height}${camera.frameRate ? ` @ ${Math.round(camera.frameRate)}` : ''}` : 'off'}
       />
       <Stat label="JS memory" value={memory ? `${memory.usedMB.toFixed(0)} / ${memory.limitMB.toFixed(0)} MB` : 'not reported'} />
+            <BenchmarkPanel gpu={checks.find((c) => c.id === 'webgl' && c.status === 'pass')?.detail ?? null} />
 
       <h2>Startup checks</h2>
       <div className="checks">
