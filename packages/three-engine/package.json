@@ -14,12 +14,12 @@
     "@react-three/fiber": "^8.17.10",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.170.0",
+    "three": "^0.187.0",
     "zustand": "^4.5.5",
     "@aether/engineering": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
-    "@types/three": "^0.170.0"
+    "@types/three": "^0.187.0"
   }
 }
