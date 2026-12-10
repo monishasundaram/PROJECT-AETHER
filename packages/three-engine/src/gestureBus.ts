@@ -1,6 +1,8 @@
 import type { GestureFrame } from '@aether/gestures'
+import type { TrackedHand } from '@aether/shared'
 
 const MAX_QUEUE = 90
+const DEFAULT_ASPECT = 4 / 3
 
 /**
  * Carries gesture frames from the vision loop to the render loop.
@@ -10,10 +12,15 @@ const MAX_QUEUE = 90
 export class GestureBus {
   /** Most recent frame, for passive readers like the on-screen cursor. */
   latest: GestureFrame | null = null
+  /** The tracked hands of the most recent frame (smoothed), for drawing the 3D hands. */
+  latestHands: readonly TrackedHand[] = []
+  /** Width / height of the camera image. Landmark distances need it to be comparable in x and y. */
+  aspect = DEFAULT_ASPECT
   private queue: GestureFrame[] = []
 
-  publish(frame: GestureFrame) {
+  publish(frame: GestureFrame, hands: readonly TrackedHand[] = []) {
     this.latest = frame
+    this.latestHands = hands
     this.queue.push(frame)
     if (this.queue.length > MAX_QUEUE) {
       // Overflow means rendering stalled. Drop old motion-only frames, never frames carrying events.
@@ -29,5 +36,6 @@ export class GestureBus {
   clear() {
     this.queue = []
     this.latest = null
+    this.latestHands = []
   }
 }

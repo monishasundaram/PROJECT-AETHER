@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS, applyPatch, sanitizeSettings } from './settings'
+
+describe('3D hands setting', () => {
+  it('defaults to on and only accepts booleans', () => {
+    expect(DEFAULT_SETTINGS.ui.showHands3d).toBe(true)
+    expect(sanitizeSettings({ ui: { showHands3d: false } }).ui.showHands3d).toBe(false)
+    expect(sanitizeSettings({ ui: { showHands3d: 'off' } }).ui.showHands3d).toBe(true)
+  })
+
+  it('can be switched off with a patch', () => {
+    expect(applyPatch(DEFAULT_SETTINGS, { ui: { showHands3d: false } }).ui.showHands3d).toBe(false)
+  })
+})

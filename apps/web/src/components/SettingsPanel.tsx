@@ -150,6 +150,7 @@ export function SettingsPanel(p: Props) {
       <Toggle label="Camera preview" checked={s.ui.showPreview} onChange={(v) => update({ ui: { showPreview: v } })} />
       <Toggle label="Hand skeleton overlay" checked={s.ui.showSkeleton} onChange={(v) => update({ ui: { showSkeleton: v } })} />
       <Toggle label="Hand cursor in the 3D view" checked={s.ui.showCursor} onChange={(v) => update({ ui: { showCursor: v } })} />
+      <Toggle label="3D hand model in the scene" checked={s.ui.showHands3d} onChange={(v) => update({ ui: { showHands3d: v } })} />
       <Toggle label="Control hints" checked={s.ui.showHelp} onChange={(v) => update({ ui: { showHelp: v } })} />
 
       <div className="actions">

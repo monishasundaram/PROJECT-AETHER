@@ -44,6 +44,7 @@ export interface Settings {
     showPreview: boolean
     showSkeleton: boolean
     showCursor: boolean
+    showHands3d: boolean
     showHelp: boolean
   }
 }
@@ -67,8 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   camera: { deviceId: null, autoStart: false },
   gesture: { sensitivity: 1, dominantHand: 'Right', pinchEnter: 0.28, pinchExit: 0.4, grabHoldMs: 250, smoothing: 'balanced' },
   graphics: { quality: 'medium', showGrid: true, autoQuality: true },  input: { hand: true, mouse: true, keyboard: true, cursorReach: 0.12, openPalmMode: 'select' },
-  ui: { showIntro: true, showPreview: true, showSkeleton: true, showCursor: true, showHelp: true },
-}
+  ui: { showIntro: true, showPreview: true, showSkeleton: true, showCursor: true, showHands3d: true, showHelp: true },}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
@@ -131,6 +131,7 @@ export function sanitizeSettings(input: unknown): Settings {
       showPreview: bool(ui.showPreview, d.ui.showPreview),
       showSkeleton: bool(ui.showSkeleton, d.ui.showSkeleton),
       showCursor: bool(ui.showCursor, d.ui.showCursor),
+      showHands3d: bool(ui.showHands3d, d.ui.showHands3d),
       showHelp: bool(ui.showHelp, d.ui.showHelp),
     },
   }

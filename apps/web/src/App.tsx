@@ -95,6 +95,7 @@ export function App() {
               quality={settings.graphics.quality}
               showGrid={settings.graphics.showGrid}
               showCursor={settings.ui.showCursor && settings.input.hand}
+              showHands={settings.ui.showHands3d && settings.input.hand}
               mouseEnabled={settings.input.mouse}
               keyboardEnabled={settings.input.keyboard}
               onRenderStats={onRenderStats}

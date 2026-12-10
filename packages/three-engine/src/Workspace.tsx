@@ -4,6 +4,7 @@ import { createLogger } from '@aether/shared'
 import { CAMERA_TARGET, GestureDriver } from './GestureDriver'
 import type { GestureBus } from './gestureBus'
 import { HandCursor } from './HandCursor'
+import { HoloHands } from './HandAvatar'
 import { KeyboardInput } from './KeyboardInput'
 import { ModelObject } from './ModelObject'
 import { MouseInput } from './MouseInput'
@@ -21,6 +22,8 @@ export interface WorkspaceProps {
   quality?: GraphicsQuality
   showGrid?: boolean
   showCursor?: boolean
+  /** Draw the user's hands as 3D skeletons in the scene. */
+  showHands?: boolean
   mouseEnabled?: boolean
   keyboardEnabled?: boolean
   onRenderStats?: (stats: RenderStats) => void
@@ -36,12 +39,13 @@ function SceneItem({ id }: { id: string }) {
 interface ContentsProps {
   bus: GestureBus
   showGrid: boolean
+  showHands: boolean
   mouseEnabled: boolean
   environment: boolean
   onRenderStats?: (stats: RenderStats) => void
 }
 
-function Contents({ bus, showGrid, mouseEnabled, environment, onRenderStats }: ContentsProps) {
+function Contents({ bus, showGrid, showHands, mouseEnabled, environment, onRenderStats }: ContentsProps) {
   const order = useSceneStore((s) => s.order)
 
   return (
@@ -72,6 +76,7 @@ function Contents({ bus, showGrid, mouseEnabled, environment, onRenderStats }: C
       {order.map((id) => (
         <SceneItem key={id} id={id} />
       ))}
+      {showHands && <HoloHands bus={bus} />}
 
       <OrbitControls
         makeDefault
@@ -96,6 +101,7 @@ export function Workspace({
   quality = 'medium',
   showGrid = true,
   showCursor = true,
+  showHands = true,
   mouseEnabled = true,
   keyboardEnabled = true,
   onRenderStats,
@@ -121,6 +127,7 @@ export function Workspace({
         <Contents
           bus={bus}
           showGrid={showGrid}
+          showHands={showHands}
           mouseEnabled={mouseEnabled}
           environment={quality !== 'low'}
           onRenderStats={onRenderStats}
