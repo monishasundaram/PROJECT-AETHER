@@ -96,6 +96,9 @@ export function App() {
               showGrid={settings.graphics.showGrid}
               showCursor={settings.ui.showCursor && settings.input.hand}
               showHands={settings.ui.showHands3d && settings.input.hand}
+              handTouch={settings.ui.handTouch}
+              rotation={settings.input.rotation}
+              flickSpin={settings.input.flickSpin}
               mouseEnabled={settings.input.mouse}
               keyboardEnabled={settings.input.keyboard}
               onRenderStats={onRenderStats}

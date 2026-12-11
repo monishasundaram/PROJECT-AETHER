@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
   BufferGeometry,
+  DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
   Object3D,
+  Vector3,
   type BufferAttribute,
   type Group,
   type InstancedMesh,
@@ -15,7 +17,8 @@ import {
 } from 'three'
 import { HAND_CONNECTIONS, type Handedness } from '@aether/shared'
 import type { GestureBus } from './gestureBus'
-import { DEFAULT_HAND_PLACEMENT, createHandPose, pinchStrength, placeHand } from './handMapping'
+import { DEFAULT_HAND_PLACEMENT, createHandPose, handDistance, palmLength, pinchStrength, placeHand } from './handMapping'
+import { reachTarget, smoothToward } from './reach'
 
 const COLORS: Record<Handedness, string> = { Right: '#22d3ee', Left: '#60a5fa' }
 const TIP_INDEXES = new Set([4, 8, 12, 16, 20])
@@ -23,7 +26,7 @@ const JOINT_SIZE = 0.06
 const TIP_SIZE = 0.09
 const noRaycast = () => null // the hands must never block picking of the objects behind them
 
-function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
+function HoloHand({ id, bus, touch }: { id: Handedness; bus: GestureBus; touch: boolean }) {
   const camera = useThree((s) => s.camera)
   const group = useRef<Group>(null)
   const joints = useRef<InstancedMesh>(null)
@@ -33,6 +36,7 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
   const boneMaterial = useRef<LineBasicMaterial>(null)
   const glowMaterial = useRef<MeshBasicMaterial>(null)
   const config = useRef(DEFAULT_HAND_PLACEMENT)
+  const depth = useRef<number | null>(null)
 
   const pose = useMemo(() => createHandPose(), [])
   const dummy = useMemo(() => new Object3D(), [])
@@ -46,7 +50,7 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
     joints.current?.instanceMatrix.setUsage(DynamicDrawUsage)
   }, [])
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const root = group.current
     const jointMesh = joints.current
     const boneLines = bones.current
@@ -57,12 +61,29 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
     if (!root || !jointMesh || !boneLines || !glowMesh || !jointMat || !boneMat || !glowMat) return
 
     if (config.current.aspect !== bus.aspect) config.current = { ...DEFAULT_HAND_PLACEMENT, aspect: bus.aspect }
+    const cfg = config.current
     const hand = bus.latestHands.find((h) => h.id === id)
-    if (!hand || !placeHand(hand, camera, config.current, pose)) {
+    if (!hand || hand.landmarks.length < 21) {
+      root.visible = false
+      depth.current = null
+      return
+    }
+
+    // The hand glides to rest just in front of whatever it points at, and stays with an object it holds.
+    const sizeDistance = handDistance(palmLength(hand.landmarks, cfg.aspect), cfg)
+    const target = touch ? reachTarget(bus.reach, sizeDistance, cfg.maxDistance) : sizeDistance
+    depth.current = smoothToward(depth.current ?? sizeDistance, target, delta)
+    if (!placeHand(hand, camera, cfg, pose, depth.current)) {
       root.visible = false
       return
     }
     root.visible = true
+
+    // Locked to an object, the hand can go behind nearer objects. Otherwise it is drawn on top of everything.
+    const locked = touch && bus.reach !== null
+    jointMat.depthTest = locked
+    boneMat.depthTest = locked
+    glowMat.depthTest = locked
 
     const fade = hand.stale ? 0.3 : 1 // a hand being held for a moment after tracking dropped
     jointMat.opacity = 0.95 * fade
@@ -70,7 +91,7 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
 
     for (let i = 0; i < 21; i++) {
       dummy.position.copy(pose.joints[i])
-      dummy.scale.setScalar(TIP_INDEXES.has(i) ? TIP_SIZE : JOINT_SIZE)
+      dummy.scale.setScalar((TIP_INDEXES.has(i) ? TIP_SIZE : JOINT_SIZE) * (pose.distance / sizeDistance))
       dummy.updateMatrix()
       jointMesh.setMatrixAt(i, dummy.matrix)
     }
@@ -91,7 +112,7 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
     const thumb = pose.joints[4]
     const index = pose.joints[8]
     glowMesh.position.set((thumb.x + index.x) / 2, (thumb.y + index.y) / 2, (thumb.z + index.z) / 2)
-    glowMesh.scale.setScalar(0.07 + 0.14 * strength)
+    glowMesh.scale.setScalar((0.07 + 0.14 * strength) * (pose.distance / sizeDistance))
     glowMat.opacity = (0.15 + 0.75 * strength) * fade
   })
 
@@ -113,12 +134,49 @@ function HoloHand({ id, bus }: { id: Handedness; bus: GestureBus }) {
   )
 }
 
-/** The user's hands as glowing 3D skeletons inside the scene. Drawn on top of everything, so they are never hidden. */
-export function HoloHands({ bus }: { bus: GestureBus }) {
+/** A ring on the surface under the cursor, turned to match the surface. Shows what the hand is about to touch. */
+export function ContactRing({ bus }: { bus: GestureBus }) {
+  const camera = useThree((s) => s.camera)
+  const mesh = useRef<Mesh>(null)
+  const axis = useMemo(() => new Vector3(0, 0, 1), [])
+  const point = useMemo(() => new Vector3(), [])
+  const normal = useMemo(() => new Vector3(), [])
+  const toCamera = useMemo(() => new Vector3(), [])
+
+  useFrame(({ clock }) => {
+    const m = mesh.current
+    if (!m) return
+    const surface = bus.reach && !bus.reach.grabbing ? bus.reach.surface : null
+    if (!surface) {
+      m.visible = false
+      return
+    }
+    point.set(surface.point[0], surface.point[1], surface.point[2])
+    normal.set(surface.normal[0], surface.normal[1], surface.normal[2])
+    toCamera.copy(camera.position).sub(point)
+    if (normal.dot(toCamera) < 0) normal.negate()
+
+    m.visible = true
+    m.position.copy(point).addScaledVector(normal, 0.02)
+    m.quaternion.setFromUnitVectors(axis, normal)
+    m.scale.setScalar(1 + 0.08 * Math.sin(clock.elapsedTime * 6))
+  })
+
+  return (
+    <mesh ref={mesh} visible={false} renderOrder={18} raycast={noRaycast}>
+      <ringGeometry args={[0.14, 0.2, 40]} />
+      <meshBasicMaterial color="#22d3ee" transparent opacity={0.9} depthWrite={false} side={DoubleSide} />
+    </mesh>
+  )
+}
+
+/** The user's hands as glowing 3D skeletons inside the scene. */
+export function HoloHands({ bus, touch = true }: { bus: GestureBus; touch?: boolean }) {
   return (
     <>
-      <HoloHand id="Left" bus={bus} />
-      <HoloHand id="Right" bus={bus} />
+      <HoloHand id="Left" bus={bus} touch={touch} />
+      <HoloHand id="Right" bus={bus} touch={touch} />
+      {touch && <ContactRing bus={bus} />}
     </>
   )
 }

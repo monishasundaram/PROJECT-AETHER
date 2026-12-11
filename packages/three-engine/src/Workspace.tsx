@@ -5,6 +5,7 @@ import { CAMERA_TARGET, GestureDriver } from './GestureDriver'
 import type { GestureBus } from './gestureBus'
 import { HandCursor } from './HandCursor'
 import { HoloHands } from './HandAvatar'
+import type { RotationMode } from './InteractionController'
 import { KeyboardInput } from './KeyboardInput'
 import { ModelObject } from './ModelObject'
 import { MouseInput } from './MouseInput'
@@ -24,6 +25,12 @@ export interface WorkspaceProps {
   showCursor?: boolean
   /** Draw the user's hands as 3D skeletons in the scene. */
   showHands?: boolean
+  /** The 3D hand rests on what it points at, and a ring marks the spot. */
+  handTouch?: boolean
+  /** How a held object follows the wrist. */
+  rotation?: RotationMode
+  /** A fast turn at the moment of release keeps the object spinning. */
+  flickSpin?: boolean
   mouseEnabled?: boolean
   keyboardEnabled?: boolean
   onRenderStats?: (stats: RenderStats) => void
@@ -40,12 +47,15 @@ interface ContentsProps {
   bus: GestureBus
   showGrid: boolean
   showHands: boolean
+  touch: boolean
+  rotation: RotationMode
+  flickSpin: boolean
   mouseEnabled: boolean
   environment: boolean
   onRenderStats?: (stats: RenderStats) => void
 }
 
-function Contents({ bus, showGrid, showHands, mouseEnabled, environment, onRenderStats }: ContentsProps) {
+function Contents({ bus, showGrid, showHands, touch, rotation, flickSpin, mouseEnabled, environment, onRenderStats }: ContentsProps) {
   const order = useSceneStore((s) => s.order)
 
   return (
@@ -76,7 +86,7 @@ function Contents({ bus, showGrid, showHands, mouseEnabled, environment, onRende
       {order.map((id) => (
         <SceneItem key={id} id={id} />
       ))}
-      {showHands && <HoloHands bus={bus} />}
+      {showHands && <HoloHands bus={bus} touch={touch} />}
 
       <OrbitControls
         makeDefault
@@ -89,7 +99,7 @@ function Contents({ bus, showGrid, showHands, mouseEnabled, environment, onRende
         maxDistance={20}
         maxPolarAngle={Math.PI * 0.49}
       />
-      <GestureDriver bus={bus} />
+      <GestureDriver bus={bus} reach={showHands && touch} rotation={rotation} flickSpin={flickSpin} />
       {mouseEnabled && <MouseInput />}
       {onRenderStats && <RenderStatsReporter onStats={onRenderStats} />}
     </>
@@ -102,6 +112,9 @@ export function Workspace({
   showGrid = true,
   showCursor = true,
   showHands = true,
+  handTouch = true,
+  rotation = 'full',
+  flickSpin = true,
   mouseEnabled = true,
   keyboardEnabled = true,
   onRenderStats,
@@ -128,6 +141,9 @@ export function Workspace({
           bus={bus}
           showGrid={showGrid}
           showHands={showHands}
+          touch={handTouch}
+          rotation={rotation}
+          flickSpin={flickSpin}
           mouseEnabled={mouseEnabled}
           environment={quality !== 'low'}
           onRenderStats={onRenderStats}

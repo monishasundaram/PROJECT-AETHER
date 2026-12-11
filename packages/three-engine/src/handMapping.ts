@@ -85,15 +85,27 @@ function pointAtDepth(camera: Camera, ndcX: number, ndcY: number, distance: numb
 
 /**
  * Places a tracked hand in the scene. The hand's SHAPE comes from MediaPipe's metric world landmarks,
- * its POSITION from where it appears in the camera image (the same point the cursor uses), and its depth from its apparent size.
+ * its POSITION from where it appears in the camera image (the same point the cursor uses), and its depth from its apparent size,
+ * unless `distanceOverride` is given (the hand is then drawn at that distance instead, at the same screen position and apparent size).
  * Returns false when the hand has incomplete or invalid data. Reuses `out`, so it allocates nothing per frame.
  */
-export function placeHand(hand: TrackedHand, camera: Camera, cfg: HandPlacementConfig, out: HandPose): boolean {
+export function placeHand(
+  hand: TrackedHand,
+  camera: Camera,
+  cfg: HandPlacementConfig,
+  out: HandPose,
+  distanceOverride?: number,
+): boolean {
   const lm = hand.landmarks
   const w = hand.worldLandmarks
   if (lm.length < 21 || w.length < 21) return false
 
-  const distance = handDistance(palmLength(lm, cfg.aspect), cfg)
+  const sizeDistance = handDistance(palmLength(lm, cfg.aspect), cfg)
+  const distance =
+    distanceOverride !== undefined && Number.isFinite(distanceOverride) && distanceOverride > 0 ? distanceOverride : sizeDistance
+  // A hand put twice as far away is drawn twice as big, so it looks the same size on screen at any depth.
+  const sizeScale = distance / sizeDistance
+
   const knuckleX = (lm[LM.INDEX_MCP].x + lm[LM.MIDDLE_MCP].x) / 2
   const knuckleY = (lm[LM.INDEX_MCP].y + lm[LM.MIDDLE_MCP].y) / 2
   const ndc = toNdc(mapCursor({ x: 1 - knuckleX, y: knuckleY })) // x is mirrored, like the preview
@@ -109,7 +121,7 @@ export function placeHand(hand: TrackedHand, camera: Camera, cfg: HandPlacementC
     // World landmarks use image axes (x right, y down, z away from the camera). The scene is mirrored, y-up and z-toward-viewer.
     local
       .set(-(w[i].x - ox), -(w[i].y - oy), -(w[i].z - oz) * cfg.depthSign)
-      .multiplyScalar(cfg.handScale)
+      .multiplyScalar(cfg.handScale * sizeScale)
       .applyQuaternion(camQuat)
     const joint = out.joints[i]
     joint.copy(out.anchor).add(local)

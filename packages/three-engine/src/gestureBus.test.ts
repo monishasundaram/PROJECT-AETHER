@@ -55,6 +55,14 @@ describe('GestureBus hands', () => {
     expect(bus.latestHands).toEqual([])
   })
 
+    it('starts with no reach and forgets it when cleared', () => {
+    const bus = new GestureBus()
+    expect(bus.reach).toBeNull()
+    bus.reach = { distance: 5, grabbing: false, surface: null }
+    bus.clear()
+    expect(bus.reach).toBeNull()
+  })
+
   it('forgets the hands when cleared, and starts with a 4:3 camera', () => {
     const bus = new GestureBus()
     expect(bus.aspect).toBeCloseTo(4 / 3, 9)

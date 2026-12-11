@@ -154,3 +154,44 @@ describe('HAND_CONNECTIONS', () => {
     }
   })
 })
+
+describe('placeHand with a distance override', () => {
+  const sample = makeHand({ world: { 8: [0.05, -0.03, 0] } })
+
+  it('draws the hand at the given distance, on the same screen position', () => {
+    const cam = camera()
+    const natural = createHandPose()
+    const locked = createHandPose()
+    placeHand(sample, cam, cfg, natural)
+    expect(placeHand(sample, cam, cfg, locked, 5)).toBe(true)
+
+    expect(natural.distance).toBeCloseTo(9, 9)
+    expect(locked.distance).toBe(5)
+    expect(cam.position.z - locked.anchor.z).toBeCloseTo(5, 5)
+
+    const a = natural.anchor.clone().project(cam)
+    const b = locked.anchor.clone().project(cam)
+    expect(b.x).toBeCloseTo(a.x, 5)
+    expect(b.y).toBeCloseTo(a.y, 5)
+  })
+
+  it('scales the hand with its distance, so it looks the same size on screen', () => {
+    const cam = camera()
+    const natural = createHandPose()
+    const locked = createHandPose()
+    placeHand(sample, cam, cfg, natural)
+    placeHand(sample, cam, cfg, locked, 5)
+    const rel = (p: ReturnType<typeof createHandPose>) => p.joints[8].clone().sub(p.anchor)
+    expect(rel(locked).x).toBeCloseTo((rel(natural).x * 5) / 9, 6)
+    expect(rel(locked).length()).toBeCloseTo((rel(natural).length() * 5) / 9, 6)
+  })
+
+  it('ignores an override that is not a usable distance', () => {
+    const cam = camera()
+    for (const bad of [Number.NaN, 0, -3, Number.POSITIVE_INFINITY]) {
+      const pose = createHandPose()
+      expect(placeHand(sample, cam, cfg, pose, bad)).toBe(true)
+      expect(pose.distance).toBeCloseTo(9, 9)
+    }
+  })
+})

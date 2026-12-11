@@ -12,3 +12,12 @@ describe('3D hands setting', () => {
     expect(applyPatch(DEFAULT_SETTINGS, { ui: { showHands3d: false } }).ui.showHands3d).toBe(false)
   })
 })
+
+describe('hand touch setting', () => {
+  it('defaults to on and only accepts booleans', () => {
+    expect(DEFAULT_SETTINGS.ui.handTouch).toBe(true)
+    expect(sanitizeSettings({ ui: { handTouch: false } }).ui.handTouch).toBe(false)
+    expect(sanitizeSettings({ ui: { handTouch: 'no' } }).ui.handTouch).toBe(true)
+    expect(applyPatch(DEFAULT_SETTINGS, { ui: { handTouch: false } }).ui.handTouch).toBe(false)
+  })
+})
