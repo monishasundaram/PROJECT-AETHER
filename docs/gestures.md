@@ -37,7 +37,8 @@ ignored until it opens, so it cannot cause an accidental selection.
 | Pinch and hold (0.25 s) | Grab. If the pinch began on empty space, the current selection is grabbed |
 | While grabbing: move | Moves in the view plane at the object's depth |
 | While grabbing: hand nearer or farther | Moves the object nearer or farther (starts after a 15% change in hand size) |
-| While grabbing: roll the wrist | Rotates about the view axis (starts after 8 degrees) |
+| While grabbing: turn your wrist | Turns the object the way your hand turns, in any direction (Settings, Input, "Rotating a held object": **Full wrist**, or **Roll only** for steering-wheel turns about the view axis). The first 8 degrees are ignored |
+| While grabbing: a fast turn, then open your hand | **Flick**: the object keeps spinning and slows to a stop. Pinching it stops it. Turn this off with "Flick to spin" |
 | Fist | Pause; releases anything held |
 | Double pinch (second tap within 0.4 s) | Toggle inspection of the selected model |
 | Both hands pinched, spread or close | Scale the selection. With nothing selected, zooms the camera |

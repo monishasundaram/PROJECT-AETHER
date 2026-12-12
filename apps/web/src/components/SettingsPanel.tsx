@@ -295,6 +295,11 @@ export function SettingsPanel(p: Props) {
         onChange={(v) => update({ ui: { showHands3d: v } })}
       />
 
+        <Toggle 
+        label="Dots on the joints of the 3D hand" 
+        checked={s.ui.handJoints} 
+        onChange={(v) => update({ ui: { handJoints: v } })} />
+
       <Toggle
         label="Hand rests on what it points at (depth lock and contact ring)"
         checked={s.ui.handTouch}

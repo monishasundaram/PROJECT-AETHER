@@ -96,6 +96,7 @@ export function App() {
               showGrid={settings.graphics.showGrid}
               showCursor={settings.ui.showCursor && settings.input.hand}
               showHands={settings.ui.showHands3d && settings.input.hand}
+              handJoints={settings.ui.handJoints}
               handTouch={settings.ui.handTouch}
               rotation={settings.input.rotation}
               flickSpin={settings.input.flickSpin}

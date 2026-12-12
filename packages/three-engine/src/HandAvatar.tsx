@@ -17,16 +17,30 @@ import {
 } from 'three'
 import { HAND_CONNECTIONS, type Handedness } from '@aether/shared'
 import type { GestureBus } from './gestureBus'
-import { DEFAULT_HAND_PLACEMENT, createHandPose, handDistance, palmLength, pinchStrength, placeHand } from './handMapping'
+import {
+  DEFAULT_HAND_PLACEMENT,
+  createHandPose,
+  glowRadius,
+  handDistance,
+  jointRadius,
+  palmLength,
+  pinchStrength,
+  placeHand,
+} from './handMapping'
 import { reachTarget, smoothToward } from './reach'
 
 const COLORS: Record<Handedness, string> = { Right: '#22d3ee', Left: '#60a5fa' }
 const TIP_INDEXES = new Set([4, 8, 12, 16, 20])
-const JOINT_SIZE = 0.06
-const TIP_SIZE = 0.09
 const noRaycast = () => null // the hands must never block picking of the objects behind them
 
-function HoloHand({ id, bus, touch }: { id: Handedness; bus: GestureBus; touch: boolean }) {
+interface HandProps {
+  id: Handedness
+  bus: GestureBus
+  touch: boolean
+  joints: boolean
+}
+
+function HoloHand({ id, bus, touch, joints: showJoints }: HandProps) {
   const camera = useThree((s) => s.camera)
   const group = useRef<Group>(null)
   const joints = useRef<InstancedMesh>(null)
@@ -89,13 +103,16 @@ function HoloHand({ id, bus, touch }: { id: Handedness; bus: GestureBus; touch: 
     jointMat.opacity = 0.95 * fade
     boneMat.opacity = 0.6 * fade
 
-    for (let i = 0; i < 21; i++) {
-      dummy.position.copy(pose.joints[i])
-      dummy.scale.setScalar((TIP_INDEXES.has(i) ? TIP_SIZE : JOINT_SIZE) * (pose.distance / sizeDistance))
-      dummy.updateMatrix()
-      jointMesh.setMatrixAt(i, dummy.matrix)
+    jointMesh.visible = showJoints
+    if (showJoints) {
+      for (let i = 0; i < 21; i++) {
+        dummy.position.copy(pose.joints[i])
+        dummy.scale.setScalar(jointRadius(pose.distance, TIP_INDEXES.has(i)))
+        dummy.updateMatrix()
+        jointMesh.setMatrixAt(i, dummy.matrix)
+      }
+      jointMesh.instanceMatrix.needsUpdate = true
     }
-    jointMesh.instanceMatrix.needsUpdate = true
 
     const position = boneLines.geometry.getAttribute('position') as BufferAttribute
     for (let k = 0; k < HAND_CONNECTIONS.length; k++) {
@@ -107,13 +124,14 @@ function HoloHand({ id, bus, touch }: { id: Handedness; bus: GestureBus; touch: 
     }
     position.needsUpdate = true
 
-    // A light where thumb and index meet, brighter and bigger the closer they get.
+    // A small light where thumb and index meet. Invisible until the fingers start to close.
     const strength = pinchStrength(bus.latest?.hands[id]?.pinchRatio ?? 1)
     const thumb = pose.joints[4]
     const index = pose.joints[8]
     glowMesh.position.set((thumb.x + index.x) / 2, (thumb.y + index.y) / 2, (thumb.z + index.z) / 2)
-    glowMesh.scale.setScalar((0.07 + 0.14 * strength) * (pose.distance / sizeDistance))
-    glowMat.opacity = (0.15 + 0.75 * strength) * fade
+    glowMesh.scale.setScalar(glowRadius(pose.distance, strength))
+    glowMat.opacity = 0.9 * strength * fade
+    glowMesh.visible = strength > 0.02
   })
 
   const color = COLORS[id]
@@ -170,12 +188,12 @@ export function ContactRing({ bus }: { bus: GestureBus }) {
   )
 }
 
-/** The user's hands as glowing 3D skeletons inside the scene. */
-export function HoloHands({ bus, touch = true }: { bus: GestureBus; touch?: boolean }) {
+/** The user's hands as glowing 3D skeletons inside the scene. `joints` turns the small dots on the joints on or off. */
+export function HoloHands({ bus, touch = true, joints = true }: { bus: GestureBus; touch?: boolean; joints?: boolean }) {
   return (
     <>
-      <HoloHand id="Left" bus={bus} touch={touch} />
-      <HoloHand id="Right" bus={bus} touch={touch} />
+      <HoloHand id="Left" bus={bus} touch={touch} joints={joints} />
+      <HoloHand id="Right" bus={bus} touch={touch} joints={joints} />
       {touch && <ContactRing bus={bus} />}
     </>
   )

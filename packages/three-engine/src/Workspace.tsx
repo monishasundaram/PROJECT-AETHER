@@ -25,6 +25,8 @@ export interface WorkspaceProps {
   showCursor?: boolean
   /** Draw the user's hands as 3D skeletons in the scene. */
   showHands?: boolean
+  /** Small dots on the joints of the 3D hands. Off leaves only the lines. */
+  handJoints?: boolean
   /** The 3D hand rests on what it points at, and a ring marks the spot. */
   handTouch?: boolean
   /** How a held object follows the wrist. */
@@ -47,6 +49,7 @@ interface ContentsProps {
   bus: GestureBus
   showGrid: boolean
   showHands: boolean
+  joints: boolean
   touch: boolean
   rotation: RotationMode
   flickSpin: boolean
@@ -55,7 +58,18 @@ interface ContentsProps {
   onRenderStats?: (stats: RenderStats) => void
 }
 
-function Contents({ bus, showGrid, showHands, touch, rotation, flickSpin, mouseEnabled, environment, onRenderStats }: ContentsProps) {
+function Contents({
+  bus,
+  showGrid,
+  showHands,
+  joints,
+  touch,
+  rotation,
+  flickSpin,
+  mouseEnabled,
+  environment,
+  onRenderStats,
+}: ContentsProps) {
   const order = useSceneStore((s) => s.order)
 
   return (
@@ -86,7 +100,7 @@ function Contents({ bus, showGrid, showHands, touch, rotation, flickSpin, mouseE
       {order.map((id) => (
         <SceneItem key={id} id={id} />
       ))}
-      {showHands && <HoloHands bus={bus} touch={touch} />}
+      {showHands && <HoloHands bus={bus} touch={touch} joints={joints} />}
 
       <OrbitControls
         makeDefault
@@ -112,6 +126,7 @@ export function Workspace({
   showGrid = true,
   showCursor = true,
   showHands = true,
+  handJoints = true,
   handTouch = true,
   rotation = 'full',
   flickSpin = true,
@@ -141,6 +156,7 @@ export function Workspace({
           bus={bus}
           showGrid={showGrid}
           showHands={showHands}
+          joints={handJoints}
           touch={handTouch}
           rotation={rotation}
           flickSpin={flickSpin}

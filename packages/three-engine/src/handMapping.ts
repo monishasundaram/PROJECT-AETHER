@@ -130,3 +130,21 @@ export function placeHand(
   out.distance = distance
   return finite
 }
+
+/**
+ * Joint dots are sized as a fraction of their distance from the camera, so they look the same size on screen
+ * at any depth: about 3.5 px (fingertips 5 px) radius on an 800 px tall view with a 50 degree lens.
+ */
+export const JOINT_RADIUS = 0.004
+export const TIP_RADIUS = 0.006
+const GLOW_RADIUS_MIN = 0.008
+const GLOW_RADIUS_MAX = 0.022
+
+export function jointRadius(distance: number, fingertip: boolean): number {
+  return (fingertip ? TIP_RADIUS : JOINT_RADIUS) * distance
+}
+
+/** The pinch light grows from a small bead to a larger one as thumb and index close. */
+export function glowRadius(distance: number, strength: number): number {
+  return (GLOW_RADIUS_MIN + (GLOW_RADIUS_MAX - GLOW_RADIUS_MIN) * clamp(strength, 0, 1)) * distance
+}
