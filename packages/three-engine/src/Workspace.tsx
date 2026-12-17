@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
 import { createLogger } from '@aether/shared'
@@ -5,6 +6,7 @@ import { CAMERA_TARGET, GestureDriver } from './GestureDriver'
 import type { GestureBus } from './gestureBus'
 import { HandCursor } from './HandCursor'
 import { HoloHands } from './HandAvatar'
+import { HudDriver, HudLayer, createHudSurface, type HudSurface } from './hud/HudOverlay'
 import type { RotationMode } from './InteractionController'
 import { KeyboardInput } from './KeyboardInput'
 import { ModelObject } from './ModelObject'
@@ -29,6 +31,8 @@ export interface WorkspaceProps {
   handJoints?: boolean
   /** The 3D hand rests on what it points at, and a ring marks the spot. */
   handTouch?: boolean
+  /** Targeting brackets and name labels around the selected object and part. */
+  showHud?: boolean
   /** How a held object follows the wrist. */
   rotation?: RotationMode
   /** A fast turn at the moment of release keeps the object spinning. */
@@ -51,6 +55,7 @@ interface ContentsProps {
   showHands: boolean
   joints: boolean
   touch: boolean
+  hud: HudSurface | null
   rotation: RotationMode
   flickSpin: boolean
   mouseEnabled: boolean
@@ -64,6 +69,7 @@ function Contents({
   showHands,
   joints,
   touch,
+  hud,
   rotation,
   flickSpin,
   mouseEnabled,
@@ -101,6 +107,7 @@ function Contents({
         <SceneItem key={id} id={id} />
       ))}
       {showHands && <HoloHands bus={bus} touch={touch} joints={joints} />}
+      {hud && <HudDriver surface={hud} />}
 
       <OrbitControls
         makeDefault
@@ -128,6 +135,7 @@ export function Workspace({
   showHands = true,
   handJoints = true,
   handTouch = true,
+  showHud = true,
   rotation = 'full',
   flickSpin = true,
   mouseEnabled = true,
@@ -135,6 +143,7 @@ export function Workspace({
   onRenderStats,
 }: WorkspaceProps) {
   const profile = QUALITY_PROFILES[quality]
+  const hud = useMemo(() => createHudSurface(), [])
 
   return (
     <div className="workspace">
@@ -158,6 +167,7 @@ export function Workspace({
           showHands={showHands}
           joints={handJoints}
           touch={handTouch}
+          hud={showHud ? hud : null}
           rotation={rotation}
           flickSpin={flickSpin}
           mouseEnabled={mouseEnabled}
@@ -165,6 +175,7 @@ export function Workspace({
           onRenderStats={onRenderStats}
         />
       </Canvas>
+      {showHud && <HudLayer surface={hud} />}
       {showCursor && <HandCursor bus={bus} />}
       {keyboardEnabled && <KeyboardInput />}
     </div>

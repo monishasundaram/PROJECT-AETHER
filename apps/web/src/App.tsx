@@ -98,6 +98,7 @@ export function App() {
               showHands={settings.ui.showHands3d && settings.input.hand}
               handJoints={settings.ui.handJoints}
               handTouch={settings.ui.handTouch}
+              showHud={settings.ui.showHud}
               rotation={settings.input.rotation}
               flickSpin={settings.input.flickSpin}
               mouseEnabled={settings.input.mouse}

@@ -30,3 +30,12 @@ describe('hand joints setting', () => {
     expect(applyPatch(DEFAULT_SETTINGS, { ui: { handJoints: false } }).ui.handJoints).toBe(false)
   })
 })
+
+describe('HUD setting', () => {
+  it('defaults to on and only accepts booleans', () => {
+    expect(DEFAULT_SETTINGS.ui.showHud).toBe(true)
+    expect(sanitizeSettings({ ui: { showHud: false } }).ui.showHud).toBe(false)
+    expect(sanitizeSettings({ ui: { showHud: 'no' } }).ui.showHud).toBe(true)
+    expect(applyPatch(DEFAULT_SETTINGS, { ui: { showHud: false } }).ui.showHud).toBe(false)
+  })
+})

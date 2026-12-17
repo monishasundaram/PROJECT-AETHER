@@ -306,6 +306,11 @@ export function SettingsPanel(p: Props) {
         onChange={(v) => update({ ui: { handTouch: v } })}
       />
 
+        <Toggle label="Targeting brackets and labels (HUD)" 
+        checked={s.ui.showHud}
+        onChange={(v) => update({ ui: { showHud: v } })} 
+        />
+
       <Toggle
         label="Control hints"
         checked={s.ui.showHelp}
