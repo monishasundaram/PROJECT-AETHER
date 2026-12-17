@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GestureEvent, GestureFrame } from '@aether/gestures'
+import type { TrackedHand } from '@aether/shared'
 import { GestureBus } from './gestureBus'
 
 const frame = (events: GestureEvent[] = []): GestureFrame => ({
@@ -40,5 +41,33 @@ describe('GestureBus', () => {
     bus.clear()
     expect(bus.drain()).toEqual([])
     expect(bus.latest).toBeNull()
+  })
+})
+
+describe('GestureBus hands', () => {
+  const hand: TrackedHand = { id: 'Right', landmarks: [], worldLandmarks: [], confidence: 0.9, stale: false }
+
+  it('keeps the latest hands alongside the frame, and an empty list when none are given', () => {
+    const bus = new GestureBus()
+    bus.publish(frame(), [hand])
+    expect(bus.latestHands).toEqual([hand])
+    bus.publish(frame())
+    expect(bus.latestHands).toEqual([])
+  })
+
+    it('starts with no reach and forgets it when cleared', () => {
+    const bus = new GestureBus()
+    expect(bus.reach).toBeNull()
+    bus.reach = { distance: 5, grabbing: false, surface: null }
+    bus.clear()
+    expect(bus.reach).toBeNull()
+  })
+
+  it('forgets the hands when cleared, and starts with a 4:3 camera', () => {
+    const bus = new GestureBus()
+    expect(bus.aspect).toBeCloseTo(4 / 3, 9)
+    bus.publish(frame(), [hand])
+    bus.clear()
+    expect(bus.latestHands).toEqual([])
   })
 })

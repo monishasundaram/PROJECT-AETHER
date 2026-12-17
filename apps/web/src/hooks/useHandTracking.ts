@@ -97,8 +97,11 @@ export function useHandTracking() {
     const runningTotals: GestureTotals = { ...ZERO_TOTALS }
     const useRvfc = typeof video.requestVideoFrameCallback === 'function'
 
-    if (video.videoWidth > 0) engine.setConfig({ aspect: video.videoWidth / video.videoHeight })
-
+    if (video.videoWidth > 0) {
+      const aspect = video.videoWidth / video.videoHeight
+      engine.setConfig({ aspect })
+      gestureBus.aspect = aspect
+    }
     const tick = () => {
       if (!active) return
 
@@ -107,7 +110,7 @@ export function useHandTracking() {
         try {
           const frame = tracker.detect(video, now)
           const g = engine.update(frame.hands, frame.timestamp)
-          gestureBus.publish(g)
+          gestureBus.publish(g, frame.hands)
 
           if (recorder.isRecording) recorder.push(frame)
 

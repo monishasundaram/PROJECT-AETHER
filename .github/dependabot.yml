@@ -4,14 +4,24 @@ updates:
     directories: ["/", "/apps/*", "/packages/*"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 4
     groups:
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # Upgraded on purpose: the wasm runtime, the CDN fallback URL and the smoke test must all move together.
+      - dependency-name: "@mediapipe/tasks-vision"
+      # 0.x versions can break on a minor release, so these are upgraded by hand and checked in the browser.
+      - dependency-name: "three"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@types/three"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
   - package-ecosystem: pip
     directory: /backend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
   - package-ecosystem: github-actions
     directory: /
     schedule:
