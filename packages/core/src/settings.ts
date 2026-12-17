@@ -9,8 +9,6 @@ export const QUALITIES: readonly Quality[] = ['low', 'medium', 'high']
 export const SMOOTHINGS: readonly Smoothing[] = ['smooth', 'balanced', 'responsive']
 export const HANDS: readonly Hand[] = ['Left', 'Right']
 export const OPEN_PALM_MODES: readonly OpenPalmMode[] = ['select', 'orbit']
-export type HandRotation = 'full' | 'roll'
-export const HAND_ROTATIONS: readonly HandRotation[] = ['full', 'roll']
 
 export interface Settings {
   version: typeof SETTINGS_VERSION
@@ -40,18 +38,12 @@ export interface Settings {
     /** Fraction of the camera frame (each edge) that is "dead", so screen edges are reachable. */
     cursorReach: number
     openPalmMode: OpenPalmMode
-    rotation: HandRotation
-    flickSpin: boolean
   }
   ui: {
     showIntro: boolean
     showPreview: boolean
     showSkeleton: boolean
     showCursor: boolean
-    showHands3d: boolean
-    handJoints: boolean
-    handTouch: boolean
-    showHud: boolean
     showHelp: boolean
   }
 }
@@ -74,8 +66,9 @@ export const DEFAULT_SETTINGS: Settings = {
   version: SETTINGS_VERSION,
   camera: { deviceId: null, autoStart: false },
   gesture: { sensitivity: 1, dominantHand: 'Right', pinchEnter: 0.28, pinchExit: 0.4, grabHoldMs: 250, smoothing: 'balanced' },
-  graphics: { quality: 'medium', showGrid: true, autoQuality: true },    input: { hand: true, mouse: true, keyboard: true, cursorReach: 0.12, openPalmMode: 'select', rotation: 'full', flickSpin: true },
-  ui: { showIntro: true, showPreview: true, showSkeleton: true, showCursor: true, showHands3d: true, handJoints: true, handTouch: true, showHud: true, showHelp: true },}
+  graphics: { quality: 'medium', showGrid: true, autoQuality: true },  input: { hand: true, mouse: true, keyboard: true, cursorReach: 0.12, openPalmMode: 'select' },
+  ui: { showIntro: true, showPreview: true, showSkeleton: true, showCursor: true, showHelp: true },
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
@@ -132,18 +125,12 @@ export function sanitizeSettings(input: unknown): Settings {
       keyboard,
       cursorReach: num(inp.cursorReach, LIMITS.cursorReach, d.input.cursorReach, 2),
       openPalmMode: pick(inp.openPalmMode, OPEN_PALM_MODES, d.input.openPalmMode),
-      rotation: pick(inp.rotation, HAND_ROTATIONS, d.input.rotation),
-      flickSpin: bool(inp.flickSpin, d.input.flickSpin),
     },
     ui: {
       showIntro: bool(ui.showIntro, d.ui.showIntro),
       showPreview: bool(ui.showPreview, d.ui.showPreview),
       showSkeleton: bool(ui.showSkeleton, d.ui.showSkeleton),
       showCursor: bool(ui.showCursor, d.ui.showCursor),
-      showHands3d: bool(ui.showHands3d, d.ui.showHands3d),
-      handJoints: bool(ui.handJoints, d.ui.handJoints),
-      handTouch: bool(ui.handTouch, d.ui.handTouch),
-      showHud: bool(ui.showHud, d.ui.showHud),
       showHelp: bool(ui.showHelp, d.ui.showHelp),
     },
   }

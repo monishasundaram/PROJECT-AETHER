@@ -1,13 +1,9 @@
-import { useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
 import { createLogger } from '@aether/shared'
 import { CAMERA_TARGET, GestureDriver } from './GestureDriver'
 import type { GestureBus } from './gestureBus'
 import { HandCursor } from './HandCursor'
-import { HoloHands } from './HandAvatar'
-import { HudDriver, HudLayer, createHudSurface, type HudSurface } from './hud/HudOverlay'
-import type { RotationMode } from './InteractionController'
 import { KeyboardInput } from './KeyboardInput'
 import { ModelObject } from './ModelObject'
 import { MouseInput } from './MouseInput'
@@ -25,18 +21,6 @@ export interface WorkspaceProps {
   quality?: GraphicsQuality
   showGrid?: boolean
   showCursor?: boolean
-  /** Draw the user's hands as 3D skeletons in the scene. */
-  showHands?: boolean
-  /** Small dots on the joints of the 3D hands. Off leaves only the lines. */
-  handJoints?: boolean
-  /** The 3D hand rests on what it points at, and a ring marks the spot. */
-  handTouch?: boolean
-  /** Targeting brackets and name labels around the selected object and part. */
-  showHud?: boolean
-  /** How a held object follows the wrist. */
-  rotation?: RotationMode
-  /** A fast turn at the moment of release keeps the object spinning. */
-  flickSpin?: boolean
   mouseEnabled?: boolean
   keyboardEnabled?: boolean
   onRenderStats?: (stats: RenderStats) => void
@@ -52,30 +36,12 @@ function SceneItem({ id }: { id: string }) {
 interface ContentsProps {
   bus: GestureBus
   showGrid: boolean
-  showHands: boolean
-  joints: boolean
-  touch: boolean
-  hud: HudSurface | null
-  rotation: RotationMode
-  flickSpin: boolean
   mouseEnabled: boolean
   environment: boolean
   onRenderStats?: (stats: RenderStats) => void
 }
 
-function Contents({
-  bus,
-  showGrid,
-  showHands,
-  joints,
-  touch,
-  hud,
-  rotation,
-  flickSpin,
-  mouseEnabled,
-  environment,
-  onRenderStats,
-}: ContentsProps) {
+function Contents({ bus, showGrid, mouseEnabled, environment, onRenderStats }: ContentsProps) {
   const order = useSceneStore((s) => s.order)
 
   return (
@@ -106,8 +72,6 @@ function Contents({
       {order.map((id) => (
         <SceneItem key={id} id={id} />
       ))}
-      {showHands && <HoloHands bus={bus} touch={touch} joints={joints} />}
-      {hud && <HudDriver surface={hud} />}
 
       <OrbitControls
         makeDefault
@@ -120,7 +84,7 @@ function Contents({
         maxDistance={20}
         maxPolarAngle={Math.PI * 0.49}
       />
-      <GestureDriver bus={bus} reach={showHands && touch} rotation={rotation} flickSpin={flickSpin} />
+      <GestureDriver bus={bus} />
       {mouseEnabled && <MouseInput />}
       {onRenderStats && <RenderStatsReporter onStats={onRenderStats} />}
     </>
@@ -132,18 +96,11 @@ export function Workspace({
   quality = 'medium',
   showGrid = true,
   showCursor = true,
-  showHands = true,
-  handJoints = true,
-  handTouch = true,
-  showHud = true,
-  rotation = 'full',
-  flickSpin = true,
   mouseEnabled = true,
   keyboardEnabled = true,
   onRenderStats,
 }: WorkspaceProps) {
   const profile = QUALITY_PROFILES[quality]
-  const hud = useMemo(() => createHudSurface(), [])
 
   return (
     <div className="workspace">
@@ -164,18 +121,11 @@ export function Workspace({
         <Contents
           bus={bus}
           showGrid={showGrid}
-          showHands={showHands}
-          joints={handJoints}
-          touch={handTouch}
-          hud={showHud ? hud : null}
-          rotation={rotation}
-          flickSpin={flickSpin}
           mouseEnabled={mouseEnabled}
           environment={quality !== 'low'}
           onRenderStats={onRenderStats}
         />
       </Canvas>
-      {showHud && <HudLayer surface={hud} />}
       {showCursor && <HandCursor bus={bus} />}
       {keyboardEnabled && <KeyboardInput />}
     </div>
